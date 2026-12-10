@@ -8,5 +8,13 @@
       "onAutoForward": "notify"
     }
   },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.live-preview",
+        "ritwickdey.LiveServer"
+      ]
+    }
+  },
   "postCreateCommand": "python3 --version && echo 'Sound-Maps ready. To preview, run: python3 -m http.server 8000'"
 }
