@@ -1,0 +1,2991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Book Page Mockup Visualization</title>
+  
+  <!-- Google Fonts: Noto Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* ----------------------------------------------------
+       1. CORE CANVAS & VIEWPORT SETUP
+    ------------------------------------------------------- */
+    body,
+    body * {
+      font-family: 'Noto Sans', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #887354;
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: 'Noto Sans', sans-serif;
+      user-select: none;
+    }
+
+    .book-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: 
+        radial-gradient(circle at 50% 50%, rgba(156, 134, 102, 0.9) 0%, rgba(115, 96, 70, 0.95) 60%, rgba(68, 54, 37, 1) 100%),
+        url('sand.jpg');
+      background-blend-mode: soft-light;
+      background-repeat: repeat;
+      background-size: 600px auto;
+      background-position: center;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    /* Seamless Grainy SVG Filter Overlay (sits below everything else) */
+    .sand-noise-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.38;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Full-viewport pannable surface */
+    .map-surface {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate3d(var(--map-x, 0px), var(--map-y, 0px), 0) scale(var(--map-zoom, 1));
+      transform-origin: center center;
+      will-change: transform;
+      transition: transform 0.2s ease;
+      z-index: 10;
+    }
+
+    .map-surface.is-panning-enabled {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .map-surface.is-panning-enabled .drawing-hotspot {
+      cursor: grab;
+    }
+
+    .map-surface.is-dragging {
+      cursor: grabbing;
+      transition: none !important;
+    }
+
+    .map-surface.is-dragging .drawing-hotspot {
+      cursor: grabbing;
+    }
+
+    /* Aspect-ratio bound stage anchored inside the full surface */
+    .book-stage-inner {
+      position: relative;
+      width: min(85vw, calc(78vh * 1.414));
+      height: min(78vh, calc(85vw / 1.414));
+      max-width: 100%;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 92px;
+      margin-bottom: 52px;
+      border-radius: 4px;
+      container-type: size;
+    }
+
+    /* E-Reader Page Container */
+    .book-page-wrapper {
+      position: absolute;
+      inset: 0;
+      opacity: 1;
+      transform: translateX(0);
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+      will-change: transform, opacity;
+    }
+
+    .book-page-wrapper.slide-out-left {
+      transform: translateX(-60px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .book-page-wrapper.slide-out-right {
+      transform: translateX(60px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .book-page-wrapper.slide-in-from-right {
+      transform: translateX(60px);
+      opacity: 0;
+      transition: none !important;
+    }
+
+    .book-page-wrapper.slide-in-from-left {
+      transform: translateX(-60px);
+      opacity: 0;
+      transition: none !important;
+    }
+
+    /* Target Image Container with Smooth Transform Origin Zoom */
+    .book-pages-container {
+      position: absolute;
+      inset: 0;
+      transform-origin: center center;
+      transform: scale(1);
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+      z-index: 0;
+    }
+
+    .book-pages {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      -webkit-user-drag: none;
+      user-select: none;
+      filter: drop-shadow(0 22px 35px rgba(26, 15, 6, 0.65)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+    }
+
+    /* Diagnostic banner shown ONLY if a local file path fails to resolve */
+    .image-debug-notice {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #efe6d0;
+      color: #2c1e10;
+      border: 2px dashed #887354;
+      border-radius: 6px;
+      padding: 24px;
+      text-align: center;
+      font-family: 'Noto Sans', sans-serif;
+      box-shadow: 0 18px 32px rgba(20, 12, 4, 0.45);
+      z-index: 1;
+    }
+
+    .image-debug-notice.is-visible {
+      display: flex;
+    }
+
+    .image-debug-notice code {
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 4px;
+      font-size: 0.85rem;
+      word-break: break-all;
+    }
+
+    /* ----------------------------------------------------
+       CONTENTS PAGE CARD (WIDE MARGIN OVER BLANK PAGE)
+    ------------------------------------------------------- */
+    .contents-page-card {
+      position: absolute;
+      top: 7%;
+      bottom: 7%;
+      left: 9%;
+      right: 9%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: clamp(24px, 3.6vw, 48px) clamp(28px, 4.5vw, 56px);
+      background: rgba(28, 24, 20, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 16px;
+      -webkit-backdrop-filter: blur(14px) saturate(1.4);
+      backdrop-filter: blur(14px) saturate(1.4);
+      box-shadow: 0 16px 40px rgba(12, 8, 4, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-family: 'Noto Sans', sans-serif;
+      z-index: 20;
+      box-sizing: border-box;
+      overflow-y: auto;
+      user-select: text;
+    }
+
+    .contents-page-card.is-visible {
+      display: flex;
+    }
+
+    .contents-card-title {
+      margin: 0 0 8px 0;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.6);
+    }
+
+    .contents-card-subtitle {
+      margin: 0 0 clamp(14px, 2vw, 22px) 0;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+      font-family: 'Noto Sans', sans-serif;
+      font-size: clamp(0.88rem, 1.15vw, 1.02rem);
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .contents-col-header {
+      display: grid;
+      grid-template-columns: minmax(170px, 1.25fr) minmax(170px, 1.2fr) auto;
+      gap: 16px;
+      padding: 0 14px 8px;
+      font-size: clamp(0.75rem, 0.9vw, 0.85rem);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    .contents-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .contents-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(170px, 1.25fr) minmax(170px, 1.2fr) auto;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      color: #ffffff;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: clamp(0.95rem, 1.25vw, 1.1rem);
+      font-weight: 500;
+      box-sizing: border-box;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .contents-row:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .contents-page-link {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: #ffffff;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: inherit;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 0.16s ease, transform 0.16s ease;
+    }
+
+    .contents-page-link:hover,
+    .contents-page-link:focus-visible {
+      color: #7fffd4;
+      transform: translateX(3px);
+      outline: none;
+    }
+
+    .contents-site-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-left: 14px;
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .site-page-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 6px;
+      background: rgba(127, 255, 212, 0.12);
+      border: 1px solid rgba(127, 255, 212, 0.36);
+      color: #9fffe0;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 0.85em;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+
+    .site-page-link:hover,
+    .site-page-link:focus-visible {
+      background: rgba(127, 255, 212, 0.25);
+      border-color: #7fffd4;
+      color: #ffffff;
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .contents-empty-dash {
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 0.9em;
+    }
+
+    .contents-item-meta {
+      font-size: 0.85em;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.72);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    /* ----------------------------------------------------
+       2. SEMITRANSPARENT SPOTLIGHT OVERLAY WITH FOCUSED RANGE CUTOUT
+    ------------------------------------------------------- */
+    .page-frosted-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(35, 30, 25, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 18;
+    }
+
+    .page-frosted-overlay.is-active {
+      opacity: 1;
+    }
+
+    /* Hotspot clickable regions */
+    .drawing-hotspot {
+      position: absolute;
+      display: block;
+      left: var(--left);
+      top: var(--top);
+      width: var(--width);
+      height: var(--height);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      z-index: 14;
+    }
+
+    /* Stable circular spotlight mask */
+    .page-frosted-overlay.has-cutout {
+      background: radial-gradient(
+        circle at var(--cutout-x, 50%) var(--cutout-y, 50%),
+        transparent var(--cutout-r, 140px),
+        rgba(35, 30, 25, 0.55) calc(var(--cutout-r, 140px) + 12px)
+      );
+    }
+
+    /* ----------------------------------------------------
+       SPOTLIGHT TEXT CARD
+    ------------------------------------------------------- */
+    .spotlight-text-card {
+      position: absolute;
+      top: 50%;
+      width: clamp(260px, 38%, 420px);
+      max-height: 82%;
+      padding: clamp(18px, 2.5vw, 28px) clamp(22px, 3vw, 32px);
+      background: rgba(28, 24, 20, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 16px;
+      -webkit-backdrop-filter: blur(14px) saturate(1.4);
+      backdrop-filter: blur(14px) saturate(1.4);
+      box-shadow: 0 16px 40px rgba(12, 8, 4, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      font-family: 'Noto Sans', sans-serif;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(calc(-50% + 12px));
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s ease;
+      z-index: 25;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+
+    .spotlight-text-card.is-visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(-50%);
+    }
+
+    .spotlight-text-card.on-left {
+      left: 4%;
+      right: auto;
+    }
+
+    .spotlight-text-card.on-right {
+      right: 4%;
+      left: auto;
+    }
+
+    .spotlight-card-title {
+      margin: 0 0 10px 0;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+      font-weight: 700;
+      line-height: 1.25;
+      color: #ffffff;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.6);
+    }
+
+    .spotlight-card-body {
+      margin: 0;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: clamp(0.92rem, 1.2vw, 1.05rem);
+      font-weight: 400;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.96);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ----------------------------------------------------
+       TOP FROSTED HEADER, LOGO, OMNIBUS NAVIGATION & SEARCH
+    ------------------------------------------------------- */
+    .top-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 158px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 12px 28px 14px;
+      background: rgba(136, 115, 84, 0.42);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.32);
+      -webkit-backdrop-filter: blur(15px) saturate(1.5);
+      backdrop-filter: blur(15px) saturate(1.5);
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.3), 0 8px 24px rgba(20, 14, 8, 0.22);
+      z-index: 80;
+      box-sizing: border-box;
+      overflow: visible;
+    }
+
+    .top-panel::after,
+    .bottom-panel::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(45, 28, 12, 0.18) 1px, transparent 0);
+      background-size: 4px 4px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .header-left {
+      grid-column: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      z-index: 2;
+    }
+
+    .soundmaps-brand {
+      font-family: 'Noto Sans', sans-serif;
+      font-size: clamp(1.15rem, 1.7vw, 1.5rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: #24190d;
+      text-decoration: none;
+      padding: 4px 2px;
+      opacity: 0.92;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .soundmaps-brand:hover {
+      opacity: 1;
+      color: #0e0803;
+    }
+
+    .header-center {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .logo-link {
+      position: relative;
+      display: block;
+      width: clamp(140px, 14vw, 195px);
+      height: auto;
+      text-decoration: none;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .logo-link:hover {
+      transform: scale(1.04);
+      filter: brightness(1.15);
+    }
+
+    .logo-mark {
+      display: block;
+      width: 100%;
+      height: auto;
+      opacity: 0.95;
+      filter: brightness(0) url(#frayed-sketch) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.65)) drop-shadow(0 1px 3px rgba(31, 19, 7, 0.8));
+      pointer-events: none;
+    }
+
+    .omnibus-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: clamp(16px, 2.8vw, 32px);
+      padding-top: 4px;
+      border-top: 1px solid rgba(48, 36, 22, 0.16);
+      width: 100%;
+    }
+
+    .omnibus-nav a {
+      position: relative;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: clamp(0.78rem, 0.95vw, 0.9rem);
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #24190d;
+      text-decoration: none;
+      padding: 4px 2px;
+      transition: color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .omnibus-nav a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 1.5px;
+      background-color: #24190d;
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.24s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .omnibus-nav a:hover {
+      color: #0e0803;
+    }
+
+    .omnibus-nav a:hover::after,
+    .omnibus-nav a:focus-visible::after {
+      transform: scaleX(1);
+    }
+
+    .header-right {
+      grid-column: 3;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      z-index: 5;
+    }
+
+    .search-container {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-btn {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      color: #24190d;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(20, 14, 8, 0.15);
+      transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .search-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .search-btn:hover {
+      background: rgba(255, 255, 255, 0.5);
+      border-color: rgba(255, 255, 255, 0.6);
+      transform: scale(1.05);
+    }
+
+    .search-input-wrapper {
+      position: absolute;
+      right: 0;
+      display: flex;
+      align-items: center;
+      width: 0;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+      transition: width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.25s ease;
+    }
+
+    .search-container.is-active .search-input-wrapper {
+      width: clamp(220px, 25vw, 310px);
+      opacity: 1;
+      pointer-events: auto;
+      padding-right: 48px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 20px;
+      color: #24190d;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .search-input::placeholder {
+      color: rgba(36, 25, 13, 0.55);
+    }
+
+    .search-results-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: clamp(280px, 34vw, 410px);
+      max-height: 360px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      background: rgba(24, 20, 16, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      box-shadow: 0 14px 32px rgba(10, 7, 4, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 95;
+      box-sizing: border-box;
+    }
+
+    .search-results-dropdown.is-open {
+      display: flex;
+    }
+
+    .search-result-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #ffffff;
+      font-family: 'Noto Sans', sans-serif;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      box-sizing: border-box;
+    }
+
+    .search-result-item:hover,
+    .search-result-item.is-highlighted {
+      background: rgba(127, 255, 212, 0.14);
+      border-color: rgba(127, 255, 212, 0.45);
+      outline: none;
+    }
+
+    .search-result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .search-result-badge {
+      flex-shrink: 0;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(127, 255, 212, 0.15);
+      border: 1px solid rgba(127, 255, 212, 0.35);
+      color: #9fffe0;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .search-result-sub {
+      font-size: 0.76rem;
+      color: rgba(255, 255, 255, 0.7);
+      line-height: 1.3;
+    }
+
+    .search-empty-state {
+      padding: 12px;
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.72);
+      text-align: center;
+    }
+
+    /* ----------------------------------------------------
+       3. EDGE SHADING & LAYERING
+    ------------------------------------------------------- */
+    .sand-shading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background:
+        linear-gradient(90deg, rgba(31, 19, 7, 0.98), rgba(54, 34, 14, 0.88) 38%, rgba(94, 64, 30, 0.45) 72%, transparent) left / 7% 100% no-repeat,
+        linear-gradient(270deg, rgba(31, 19, 7, 0.98), rgba(54, 34, 14, 0.88) 38%, rgba(94, 64, 30, 0.45) 72%, transparent) right / 7% 100% no-repeat;
+      filter: url(#sand-grain-filter);
+      pointer-events: none;
+      z-index: 35;
+    }
+
+    .bottom-edge-blend {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 35% 28% at 0% 100%, rgba(31, 19, 7, 0.96) 0%, rgba(54, 34, 14, 0.85) 45%, rgba(94, 64, 30, 0.45) 75%, transparent 100%),
+        radial-gradient(ellipse 42% 32% at 100% 100%, rgba(31, 19, 7, 0.97) 0%, rgba(54, 34, 14, 0.86) 45%, rgba(94, 64, 30, 0.48) 75%, transparent 100%),
+        linear-gradient(to bottom, transparent 74%, rgba(84, 56, 23, 0.5) 82%, rgba(54, 34, 14, 0.9) 91%, rgba(31, 19, 7, 0.99) 96%, #241404 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 72%, rgba(0, 0, 0, 0.45) 81%, rgba(0, 0, 0, 0.9) 91%, #000 96%);
+      mask-image: linear-gradient(to bottom, transparent 72%, rgba(0, 0, 0, 0.45) 81%, rgba(0, 0, 0, 0.9) 91%, #000 96%);
+      filter: url(#sand-grain-filter);
+      pointer-events: none;
+      z-index: 37;
+    }
+
+    .corner-sand {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 30% 24% at 0% 0%, rgba(31, 19, 7, 0.95), rgba(54, 34, 14, 0.85) 35%, rgba(94, 64, 30, 0.55) 70%, transparent 100%),
+        radial-gradient(ellipse 14% 13% at 3% 2%, rgba(15, 9, 2, 0.8), transparent 100%),
+        radial-gradient(ellipse 30% 24% at 100% 0%, rgba(31, 19, 7, 0.95), rgba(54, 34, 14, 0.85) 35%, rgba(94, 64, 30, 0.55) 70%, transparent 100%),
+        radial-gradient(ellipse 14% 13% at 97% 2%, rgba(15, 9, 2, 0.8), transparent 100%),
+        radial-gradient(ellipse 28% 22% at 0% 100%, rgba(31, 19, 7, 0.88), rgba(54, 34, 14, 0.72) 35%, rgba(94, 64, 30, 0.45) 70%, transparent 100%),
+        radial-gradient(ellipse 14% 13% at 3% 98%, rgba(15, 9, 2, 0.65), transparent 100%),
+        radial-gradient(ellipse 28% 22% at 100% 100%, rgba(31, 19, 7, 0.88), rgba(54, 34, 14, 0.72) 35%, rgba(94, 64, 30, 0.45) 70%, transparent 100%),
+        radial-gradient(ellipse 14% 13% at 97% 98%, rgba(15, 9, 2, 0.65), transparent 100%);
+      filter: url(#sand-grain-filter);
+      pointer-events: none;
+      z-index: 36;
+    }
+
+    /* ----------------------------------------------------
+       4. FULLY RESPONSIVE AUDIO BUTTONS (CLEAN CONCENTRIC RINGS)
+    ------------------------------------------------------- */
+    .recording-container {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+    }
+
+    .recording-container.dropdown-open {
+      z-index: 32;
+    }
+
+    .recording-button {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      width: clamp(22px, 4.2cqw, 48px);
+      height: clamp(22px, 4.2cqw, 48px);
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      isolation: isolate;
+      filter: url(#pencil-sketch) drop-shadow(0 3px 6px rgba(16, 10, 4, 0.45));
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .handdrawn-core {
+      position: absolute;
+      inset: 15%;
+      border-radius: 50%;
+      background: transparent;
+      border: 2px dashed var(--ring-outer, rgba(24, 75, 62, 0.92));
+      display: grid;
+      place-items: center;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .handdrawn-core::before {
+      content: '';
+      position: absolute;
+      inset: 15%;
+      border-radius: 50%;
+      border: 1.5px solid var(--ring-inner, rgba(24, 75, 62, 0.85));
+      background: transparent;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .handdrawn-core::after {
+      content: '';
+      width: 17%;
+      height: 17%;
+      background: var(--dot-color, #185042);
+      border-radius: 50%;
+      box-shadow: 0 0 3px rgba(0,0,0,0.4);
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .recording-button:hover {
+      transform: scale(1.1);
+      filter: url(#pencil-sketch) drop-shadow(0 5px 10px rgba(16, 10, 4, 0.55));
+    }
+
+    .recording-button.is-playing,
+    .recording-container.dropdown-open .recording-button {
+      transform: scale(1.12);
+    }
+
+    .recording-button.is-playing .handdrawn-core::after,
+    .recording-container.dropdown-open .recording-button .handdrawn-core::after {
+      animation: centerDotGlow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .recording-button.is-playing .handdrawn-core::before,
+    .recording-container.dropdown-open .recording-button .handdrawn-core::before {
+      animation: innerRingGlow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .recording-button.is-playing .handdrawn-core,
+    .recording-container.dropdown-open .recording-button .handdrawn-core {
+      animation: coreRingGlow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .recording-button.is-playing .sound-glyph,
+    .recording-container.dropdown-open .recording-button .sound-glyph {
+      fill: var(--glow-color, #00ffd0);
+      filter: drop-shadow(0 0 9px var(--glow-soft, rgba(0, 255, 204, 0.95)));
+    }
+
+    @keyframes centerDotGlow {
+      0%, 100% {
+        background: var(--dot-color, #185042);
+        box-shadow: 0 0 3px rgba(0,0,0,0.35);
+      }
+      15%, 30% {
+        background: var(--glow-color, #00ffd0);
+        box-shadow: 0 0 14px var(--glow-color, #00ffd0), 0 0 24px var(--glow-soft, rgba(127, 255, 212, 0.9));
+      }
+      50% {
+        background: var(--dot-color, #185042);
+        box-shadow: 0 0 3px rgba(0,0,0,0.35);
+      }
+    }
+
+    @keyframes innerRingGlow {
+      0%, 20%, 100% {
+        border-color: var(--ring-inner, rgba(24, 75, 62, 0.85));
+        box-shadow: none;
+      }
+      35%, 55% {
+        border-color: var(--glow-color, #00ffd0);
+        box-shadow: 0 0 12px var(--glow-soft, rgba(0, 255, 204, 0.85));
+      }
+      75% {
+        border-color: var(--ring-inner, rgba(24, 75, 62, 0.85));
+        box-shadow: none;
+      }
+    }
+
+    @keyframes coreRingGlow {
+      0%, 40%, 100% {
+        border-color: var(--ring-outer, rgba(24, 75, 62, 0.92));
+        box-shadow: none;
+      }
+      55%, 75% {
+        border-color: var(--glow-color, #00ffd0);
+        box-shadow: 0 0 16px var(--glow-soft, rgba(0, 255, 204, 0.9)), inset 0 0 10px var(--glow-soft, rgba(127, 255, 212, 0.55));
+      }
+      90% {
+        border-color: var(--ring-outer, rgba(24, 75, 62, 0.92));
+        box-shadow: none;
+      }
+    }
+
+    .sound-glyph {
+      width: clamp(9px, 2cqw, 16px);
+      height: clamp(9px, 2cqw, 16px);
+      overflow: visible;
+      fill: var(--dot-color, #185042);
+      z-index: 2;
+      opacity: 0.95;
+      filter: drop-shadow(0 1px 1px rgba(255,255,255,0.45));
+      transition: fill 0.3s ease, filter 0.3s ease;
+    }
+
+    /* ----------------------------------------------------
+       RESPONSIVE DROPDOWN LIST (READABLE & WELL-ANCHORED)
+    ------------------------------------------------------- */
+    .recording-dropdown-menu {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      transform: scale(0.95);
+      transform-origin: bottom left;
+      width: clamp(280px, 34vw, 420px);
+      max-height: 60vh;
+      overflow-y: auto;
+      background: rgba(20, 17, 14, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 12px;
+      padding: 8px;
+      box-shadow: 0 14px 32px rgba(10, 7, 4, 0.72);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s ease;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-sizing: border-box;
+    }
+
+    .recording-container.opens-down .recording-dropdown-menu {
+      bottom: auto;
+      top: calc(100% + 8px);
+      transform-origin: top left;
+    }
+
+    .recording-container.opens-left .recording-dropdown-menu {
+      left: auto;
+      right: 0;
+      transform-origin: bottom right;
+    }
+
+    .recording-container.opens-down.opens-left .recording-dropdown-menu {
+      transform-origin: top right;
+    }
+
+    .recording-container.dropdown-open .recording-dropdown-menu {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .dropdown-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      letter-spacing: 0.01em;
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex: 0 0 auto;
+      min-height: 30px;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      white-space: normal;
+      word-break: break-word;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    .dropdown-item:hover,
+    .dropdown-item:focus-visible {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--glow-color, #00ffd0);
+      color: var(--glow-color, #00ffd0);
+      outline: none;
+    }
+
+    .dropdown-item.is-missing {
+      color: rgba(255, 255, 255, 0.58);
+      font-style: italic;
+    }
+
+    .dropdown-site-pages {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dropdown-site-pages-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: rgba(255, 255, 255, 0.78);
+      padding: 0 2px;
+    }
+
+    .dropdown-site-pages-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dropdown-page-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: rgba(127, 255, 212, 0.1);
+      border: 1px solid rgba(127, 255, 212, 0.3);
+      color: #9fffe0;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.35;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .dropdown-page-link:hover,
+    .dropdown-page-link:focus-visible {
+      background: rgba(127, 255, 212, 0.22);
+      border-color: #7fffd4;
+      color: #ffffff;
+      outline: none;
+    }
+
+    .dropdown-page-link-badge {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.9;
+      white-space: nowrap;
+    }
+
+    /* ----------------------------------------------------
+       5. FLOATING NAVIGATION ARROWS
+    ------------------------------------------------------- */
+    .nav-arrow {
+      position: fixed;
+      top: 50%;
+      display: grid;
+      place-items: center;
+      width: clamp(36px, 4vw, 52px);
+      height: clamp(36px, 4vw, 52px);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      transform: translateY(-50%);
+      transition: transform 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.28s ease;
+      z-index: 85;
+      filter: brightness(0) url(#frayed-sketch) drop-shadow(0 8px 14px rgba(15, 10, 5, 0.75)) drop-shadow(0 16px 26px rgba(0, 0, 0, 0.5));
+    }
+
+    .arrow-art {
+      display: block;
+      width: clamp(28px, 3.2vw, 44px);
+      height: clamp(28px, 3.2vw, 44px);
+      overflow: visible;
+    }
+
+    .arrow-head-shape {
+      fill: #271e15;
+      stroke: #120d08;
+      stroke-width: 1.2;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .arrow-feather-line {
+      fill: none;
+      stroke: #5e4630;
+      stroke-width: 1.25;
+      stroke-linecap: round;
+    }
+
+    .nav-arrow:hover {
+      transform: translateY(calc(-50% - 4px)) scale(1.12);
+      filter: brightness(0.9) url(#frayed-sketch) drop-shadow(0 12px 20px rgba(18, 12, 6, 0.8)) drop-shadow(0 24px 36px rgba(0, 0, 0, 0.55));
+    }
+
+    .nav-arrow:active {
+      transform: translateY(calc(-50% + 1px)) scale(0.96);
+      filter: brightness(0.8) url(#frayed-sketch) drop-shadow(0 4px 8px rgba(18, 12, 6, 0.6));
+    }
+
+    .nav-arrow.previous { left: 16px; }
+    .nav-arrow.next { right: 16px; }
+
+    /* ----------------------------------------------------
+       6. BOTTOM FROSTED GLASS PANEL
+    ------------------------------------------------------- */
+    .bottom-panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(136, 115, 84, 0.55);
+      border-top: 1px solid rgba(255, 255, 255, 0.4);
+      -webkit-backdrop-filter: blur(14px) saturate(1.5);
+      backdrop-filter: blur(14px) saturate(1.5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 -8px 24px rgba(20, 14, 8, 0.35);
+      z-index: 75;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .map-toolbar {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(235, 224, 201, 0.65));
+      box-shadow: 0 4px 14px rgba(20, 14, 8, 0.2), inset 0 1px rgba(255, 255, 255, 0.7);
+      z-index: 1;
+    }
+
+    .map-tool {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: #473a2b;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .map-tool svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .map-tool:hover {
+      background: rgba(255, 255, 255, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .map-tool.is-active {
+      background: rgba(136, 115, 84, 0.28);
+      border-color: rgba(118, 90, 53, 0.35);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(71, 58, 43, 0.22);
+      margin: 0 2px;
+    }
+
+    .page-counter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0 4px;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #473a2b;
+      white-space: nowrap;
+    }
+
+    .zoom-input,
+    .page-input {
+      width: 44px;
+      background: rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(136, 115, 84, 0.35);
+      border-radius: 6px;
+      color: #2f2419;
+      font-family: 'Noto Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1;
+      text-align: center;
+      padding: 5px 2px;
+      outline: none;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .zoom-input:focus,
+    .page-input:focus {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: #6b5133;
+    }
+
+    .zoom-input::-webkit-outer-spin-button,
+    .zoom-input::-webkit-inner-spin-button,
+    .page-input::-webkit-outer-spin-button,
+    .page-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .zoom-input,
+    .page-input {
+      -moz-appearance: textfield;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SVG Filters for Sketch & Frayed Logo/Arrow Effects -->
+  <svg width="0" height="0" style="position: absolute;">
+    <filter id="pencil-sketch">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <filter id="frayed-sketch">
+      <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="4" result="noise" />
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="displaced" />
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1.2 -0.1" in="displaced" />
+    </filter>
+    <filter id="sand-grain-filter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" stitchTiles="stitch" result="noise" />
+      <feColorMatrix type="matrix" values="0.45 0 0 0 0  0.28 0 0 0 0  0.12 0 0 0 0  0 0 0 0.65 0" in="noise" result="coloredNoise" />
+      <feComposite operator="in" in2="SourceGraphic" />
+    </filter>
+  </svg>
+
+  <div class="sand-shading" aria-hidden="true"></div>
+  <div class="bottom-edge-blend" aria-hidden="true"></div>
+  <div class="corner-sand" aria-hidden="true"></div>
+
+  <!-- Top Frosted Glass Header -->
+  <header class="top-panel">
+    <div class="header-left">
+      <a class="soundmaps-brand" href="https://omnibus.mantrams.eu/" target="_blank" rel="noopener noreferrer">SoundMaps</a>
+    </div>
+
+    <div class="header-center">
+      <a class="logo-link" href="https://omnibus.mantrams.eu/" target="_blank" rel="noopener noreferrer" aria-label="Omnibus of Mantrams Home">
+        <img class="logo-mark" src="omnibus-logo-white.png" alt="Omnibus of Mantrams">
+      </a>
+
+      <nav class="omnibus-nav" aria-label="OMnibus main navigation">
+        <a href="https://omnibus.mantrams.eu/" target="_blank" rel="noopener noreferrer">Home</a>
+        <a href="https://omnibus.mantrams.eu/browse.html" target="_blank" rel="noopener noreferrer">Browse</a>
+        <a href="https://omnibus.mantrams.eu/explore.html" target="_blank" rel="noopener noreferrer">Explore</a>
+        <a href="https://omnibus.mantrams.eu/map.html" target="_blank" rel="noopener noreferrer">Map</a>
+        <a href="https://omnibus.mantrams.eu/about.html" target="_blank" rel="noopener noreferrer">About</a>
+      </nav>
+    </div>
+
+    <div class="header-right">
+      <div class="search-container" id="search-container">
+        <div class="search-input-wrapper">
+          <input type="text" class="search-input" id="search-input" placeholder="Search pages, sites, sounds..." aria-label="Search archive" autocomplete="off" />
+        </div>
+        <button class="search-btn" id="search-toggle-btn" type="button" aria-label="Toggle search bar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <div class="search-results-dropdown" id="search-results-dropdown" role="listbox" aria-label="Search results"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Book Container -->
+  <main class="book-container" aria-label="Open book drawing">
+    
+    <!-- Seamless SVG Grainy Noise Overlay (Below everything else) -->
+    <svg class="sand-noise-overlay" aria-hidden="true">
+      <filter id="bg-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" stitchTiles="stitch" />
+        <feColorMatrix type="matrix" values="0.3 0 0 0 0  0 0.3 0 0 0  0 0 0.3 0 0  0 0 0 1 0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#bg-grain)" />
+    </svg>
+
+    <!-- Floating Frayed Ink-Sketch Navigation Arrows -->
+    <button class="nav-arrow previous" id="prev-btn" type="button" aria-label="Previous page">
+      <svg class="arrow-art" viewBox="0 0 48 48">
+        <path class="arrow-head-shape" d="M31,7 L13,23.2 C12.2,23.9 12.2,25.1 13,25.8 L31,42 C32.1,43 34,42.2 34,40.7 L34,8.3 C34,6.8 32.1,6 31,7 Z" />
+        <path class="arrow-feather-line" d="M28,14 L18,23.5 L28,33" />
+      </svg>
+    </button>
+    <button class="nav-arrow next" id="next-btn" type="button" aria-label="Next page">
+      <svg class="arrow-art" viewBox="0 0 48 48">
+        <path class="arrow-head-shape" d="M17,7 L35,23.2 C35.8,23.9 35.8,25.1 35,25.8 L17,42 C15.9,43 14,42.2 14,40.7 L14,8.3 C14,6.8 15.9,6 17,7 Z" />
+        <path class="arrow-feather-line" d="M20,14 L30,23.5 L20,33" />
+      </svg>
+    </button>
+
+    <div class="map-surface is-panning-enabled" id="map-surface">
+      <div class="book-stage-inner" id="book-stage-inner">
+        
+        <!-- Single E-Reader Page Wrapper -->
+        <div class="book-page-wrapper" id="book-page-wrapper">
+          
+          <!-- Image Container with Zoom & Origin scaling -->
+          <div class="book-pages-container" id="book-pages-container">
+            <img
+              class="book-pages"
+              id="book-pages-img"
+              draggable="false"
+              src=""
+              alt="Book page">
+            <div class="image-debug-notice" id="image-debug-notice">
+              <strong>Image file not found at relative path:</strong>
+              <code id="image-debug-path"></code>
+              <span style="margin-top:8px; font-size:0.8rem; opacity:0.8;">Verify the filename and extension inside your <b>Drawings</b> folder.</span>
+            </div>
+
+            <!-- Semitransparent Dark Grey Overlay with Enlarged Cutout -->
+            <div class="page-frosted-overlay" id="page-frosted-overlay"></div>
+
+            <!-- Interactive layer nested inside container so hotspots scale with zoom -->
+            <div id="page-interactive-layer" style="position: absolute; inset: 0;"></div>
+          </div>
+
+          <!-- Contents Text Card (Covers Empty Page with Wide Margin) -->
+          <section class="contents-page-card" id="contents-page-card" aria-label="Contents">
+            <h2 class="contents-card-title">Contents</h2>
+            <p class="contents-card-subtitle">MANTRAMS TF2 — Sound Maps &amp; Cross-Page Site Index</p>
+            <div class="contents-col-header" aria-hidden="true">
+              <span>Page / Map</span>
+              <span>Sites (Spotlight Jump)</span>
+              <span>Details</span>
+            </div>
+            <ul class="contents-list" id="contents-list"></ul>
+          </section>
+
+          <!-- Text Card on the Greyed-Out Side of the Page -->
+          <aside class="spotlight-text-card" id="spotlight-text-card" aria-live="polite">
+            <h3 class="spotlight-card-title" id="spotlight-card-title"></h3>
+            <p class="spotlight-card-body" id="spotlight-card-body"></p>
+          </aside>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bottom Panel Toolbar -->
+    <div class="bottom-panel">
+      <div class="map-toolbar" role="toolbar" aria-label="Map navigation">
+        <button class="map-tool" type="button" id="zoom-out-btn" aria-label="Zoom out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <input type="number" class="zoom-input" id="zoom-input-field" value="100" min="25" max="500" step="5" aria-label="Zoom percentage" />
+        <span style="font-size: 0.9rem; color: #473a2b; margin-left: -2px;">%</span>
+        <button class="map-tool" type="button" id="zoom-in-btn" aria-label="Zoom in">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="map-tool" type="button" id="reset-view-btn" aria-label="Reset view" title="Reset View">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="map-tool is-active" type="button" id="pan-toggle-btn" aria-label="Toggle drag pan" aria-pressed="true" title="Toggle Drag Pan">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2v20M2 12h20M5 9l-3 3 3 3M19 9l3 3-3 3M9 5l3-3 3 3M9 19l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <span class="toolbar-divider" aria-hidden="true"></span>
+
+        <div class="page-counter-group">
+          <label for="page-input-field">page:</label>
+          <input type="number" class="page-input" id="page-input-field" value="1" min="1" step="1" aria-label="Current page number, type to jump" />
+          <span id="page-total-label">/1</span>
+        </div>
+      </div>
+    </div>
+
+    <span class="visually-hidden" id="recording-status" role="status" aria-live="assertive"></span>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const bookImg = document.getElementById('book-pages-img');
+      const imageDebugNotice = document.getElementById('image-debug-notice');
+      const imageDebugPath = document.getElementById('image-debug-path');
+      const bookPagesContainer = document.getElementById('book-pages-container');
+      const bookPageWrapper = document.getElementById('book-page-wrapper');
+      const frostedOverlay = document.getElementById('page-frosted-overlay');
+      const contentsCard = document.getElementById('contents-page-card');
+      const contentsList = document.getElementById('contents-list');
+      const spotlightCard = document.getElementById('spotlight-text-card');
+      const spotlightCardTitle = document.getElementById('spotlight-card-title');
+      const spotlightCardBody = document.getElementById('spotlight-card-body');
+      const stageInner = document.querySelector('.book-stage-inner');
+      const bookContainer = document.querySelector('.book-container');
+      const interactiveLayer = document.getElementById('page-interactive-layer');
+      const surface = document.getElementById('map-surface');
+      const recordingStatus = document.getElementById('recording-status');
+      const pageInputField = document.getElementById('page-input-field');
+      const pageTotalLabel = document.getElementById('page-total-label');
+
+      const standardisedSiteLabels = {
+        A: 'A — Ruhuṇu Mahā Kataragama Dēwālaya',
+        B: 'B — Kataragama Mahādēwālaya',
+        C: 'C — Aṣṭhaphala Bōdhiya',
+        D: 'D — Kataragama Jumma Mosque and Shrine',
+        E: 'E — Sri Tewani Amman Kovil',
+        F: 'F — Gaṇadevi Kovil',
+        G: 'G — Kaḍawara Dēwālaya',
+        H: 'H — Pattini, Däḍimuṇḍa, Saman, and Sūniyam Dēwāle',
+        I: 'I — Kiri Vehera',
+        J: 'J — Mal Kaḍa',
+        K: 'K — Mahasen Dēwālaya',
+        L: 'L — Däḍimuṇḍa Dēwālaya',
+        M: 'M — Buddha Pūjā Mandiraya'
+      };
+
+      const buttonColorCombos = [
+        {
+          ringOuter: 'rgba(196, 52, 42, 0.96)',
+          ringInner: 'rgba(224, 96, 86, 0.92)',
+          dotColor: '#4a110d',
+          glowColor: '#ff6b57',
+          glowSoft: 'rgba(255, 107, 87, 0.9)'
+        },
+        {
+          ringOuter: 'rgba(28, 138, 68, 0.96)',
+          ringInner: 'rgba(64, 174, 102, 0.92)',
+          dotColor: '#0c3d1e',
+          glowColor: '#47ff8e',
+          glowSoft: 'rgba(71, 255, 142, 0.9)'
+        },
+        {
+          ringOuter: 'rgba(12, 104, 148, 0.96)',
+          ringInner: 'rgba(38, 146, 192, 0.92)',
+          dotColor: '#072d42',
+          glowColor: '#38e4ff',
+          glowSoft: 'rgba(56, 228, 255, 0.9)'
+        },
+        {
+          ringOuter: 'rgba(48, 86, 194, 0.96)',
+          ringInner: 'rgba(92, 126, 224, 0.92)',
+          dotColor: '#132466',
+          glowColor: '#7da6ff',
+          glowSoft: 'rgba(125, 166, 255, 0.9)'
+        },
+        {
+          ringOuter: 'rgba(209, 134, 12, 0.96)',
+          ringInner: 'rgba(235, 168, 42, 0.92)',
+          dotColor: '#543202',
+          glowColor: '#ffc82c',
+          glowSoft: 'rgba(255, 200, 44, 0.92)'
+        },
+        {
+          ringOuter: 'rgba(198, 78, 26, 0.96)',
+          ringInner: 'rgba(228, 114, 58, 0.92)',
+          dotColor: '#521b05',
+          glowColor: '#ff8c42',
+          glowSoft: 'rgba(255, 140, 66, 0.9)'
+        }
+      ];
+
+      const PROJECT_ROOT_PREFIX = 'C:\\Users\\kalliopi\\Desktop\\Mock-up SNDMPS\\';
+
+      function resolveAudioUrl(src) {
+        if (!src) return null;
+        const normalized = src.replace(/\\/g, '/');
+        const lowerNormalized = normalized.toLowerCase();
+        const lowerRoot = PROJECT_ROOT_PREFIX.replace(/\\/g, '/').toLowerCase();
+        if (lowerNormalized.startsWith(lowerRoot)) {
+          return encodeURI(normalized.slice(lowerRoot.length));
+        }
+        if (/^[a-zA-Z]:\//.test(normalized)) {
+          return 'file:///' + encodeURI(normalized);
+        }
+        return encodeURI(normalized);
+      }
+
+      const S2 = 'C:\\Users\\kalliopi\\Desktop\\Mock-up SNDMPS\\Sounds (2)\\Sounds';
+      const S3 = 'C:\\Users\\kalliopi\\Desktop\\Mock-up SNDMPS\\Sounds (3)\\Sounds';
+
+      const bookPagesData = [
+        {
+          image: "Drawings/MANTRAMS_TF2_Peterson_Handwritten-Soundmap-Abstract_1.1_06.11.26.JPG",
+          alt: "Abstract Handwritten Sound Map Cover",
+          sites: [],
+          interactive: false,
+          hotspots: [],
+          recordings: []
+        },
+        {
+          image: "Drawings/MANTRAMS_TF2_Peterson_Blank-Soundmap-Pages_06.11.26.JPG",
+          alt: "Contents Page",
+          isContents: true,
+          sites: [],
+          interactive: false,
+          hotspots: [],
+          recordings: []
+        },
+        {
+          image: "Drawings/MANTRAMS_TF2_Peterson_Dewapriya-Sound-Map_1.2_05.08.26.JPG",
+          alt: "Dewapriya Sound Map 1.2",
+          sites: ["C", "B", "H", "I"],
+          interactive: true,
+          hotspots: [
+            {
+              siteLetter: 'C',
+              left: '11%',
+              top: '15%',
+              width: '21%',
+              height: '32%',
+              title: '1-C) Astaphala Bōdhiya',
+              note: 'Sacred tree & enclosure sketch with recordings: Sādu Haňda, Stotra, Gātā Haňda.'
+            },
+            {
+              siteLetter: 'B',
+              left: '62%',
+              top: '16%',
+              width: '28%',
+              height: '24%',
+              title: '2-B) Kataragama Dēwālaya (Sections 1–4)',
+              note: 'Four-part temple plan with recordings: Bera, Yātikā Haňda, Yātikā, Stotra.'
+            },
+            {
+              siteLetter: 'H',
+              left: '14%',
+              top: '55%',
+              width: '16%',
+              height: '21%',
+              title: '3-H) Pattini / Dadimunda / Saman / Suniyam Dēwālaya',
+              note: 'Shrine sketch with recording: Bera, Yātikā Haňda.'
+            },
+            {
+              siteLetter: 'I',
+              left: '65%',
+              top: '48%',
+              width: '21%',
+              height: '25%',
+              title: '4-I) Kiri Wehera',
+              note: 'Stūpa sketch with recording: Bera Handa hā Sādu Haňda.'
+            }
+          ],
+          recordings: [
+            {
+              siteLetter: 'B',
+              type: 'dropdown',
+              left: '64.50%',
+              top: '38.53%',
+              label: '2-B) Kataragama Dēwālaya recordings (Dot 1)',
+              tracks: [
+                {
+                  id: 'dew_2b_1',
+                  name: 'Kataragama Dewalaya Bera Handa 1 (03.08.26)',
+                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Bera-Handa-1_03.08.26.wav`
+                },
+                {
+                  id: 'dew_2b_2',
+                  name: 'Kataragama Dewalaya Bera Handa 2 (08.07.26)',
+                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Bera-Handa-2_08.07.26.wav`
+                },
+                {
+                  id: 'dew_2b_3',
+                  name: 'Kataragama Dewalaya Yatika Handa (06.08.26)',
+                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Yatika-Handa_06.08.26.wav`
+                }
+              ]
+            },
+            {
+              siteLetter: 'C',
+              type: 'dropdown',
+              left: '32.19%',
+              top: '39.21%',
+              label: '1-C) Astaphala Bōdhiya recordings (Dot 2)',
+              tracks: [
+                {
+                  id: 'dew_1c_1',
+                  name: 'Aṣṭhaphala Bōdhiya Gāthā Handa 1 (28.07.26)',
+                  src: `${S2}\\1) Aṣṭhaphala Bōdhiya (The Aṣṭhaphala Bodhi Tree)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Aṣṭhaphala-Bōdhiya-Gāthā-Handa-1_28.07.26.wav`
+                },
+                {
+                  id: 'dew_1c_2',
+                  name: 'Aṣṭhaphala Bōdhiya Gāthā Handa 2 (28.07.26)',
+                  src: `${S2}\\1) Aṣṭhaphala Bōdhiya (The Aṣṭhaphala Bodhi Tree)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Aṣṭhaphala-Bōdhiya-Gāthā-Handa-2_28.07.26.wav`
+                },
+                {
+                  id: 'dew_1c_3',
+                  name: 'Aṣṭhaphala Bōdhiya Gāthā Handa 3 (28.07.26)',
+                  src: `${S2}\\1) Aṣṭhaphala Bōdhiya (The Aṣṭhaphala Bodhi Tree)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Aṣṭhaphala-Bōdhiya-Gāthā-Handa-3_28.07.26.wav`
+                },
+                {
+                  id: 'dew_1c_4',
+                  name: 'Aṣṭhaphala Bōdhiya Sādu Haňḍa 1 (28.07.26)',
+                  src: `${S2}\\1) Aṣṭhaphala Bōdhiya (The Aṣṭhaphala Bodhi Tree)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Aṣṭhaphala-Bōdhiya-Sādu-Haňḍa-1_28.07.26.wav`
+                },
+                {
+                  id: 'dew_1c_5',
+                  name: 'Aṣṭhaphala Bōdhiya Sādu Haňḍa 2 (27.08.26)',
+                  src: `${S2}\\1) Aṣṭhaphala Bōdhiya (The Aṣṭhaphala Bodhi Tree)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Aṣṭhaphala-Bōdhiya-Sādu-Haňḍa-2_27.08.26.wav`
+                },
+                {
+                  id: 'dew_1c_6',
+                  name: 'Aṣṭhaphala Bōdhiya Sādu Haňḍa 3 (27.08.26)',
+                  src: `${S2}\\1) Aṣṭhaphala Bōdhiya (The Aṣṭhaphala Bodhi Tree)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Aṣṭhaphala-Bōdhiya-Sādu-Haňḍa-3_27.08.26.wav`
+                }
+              ]
+            },
+            {
+              siteLetter: 'H',
+              type: 'dropdown',
+              left: '25.29%',
+              top: '60.02%',
+              label: '3-H) Dēwālaya recordings (Dot 3)',
+              tracks: [
+                {
+                  id: 'dew_3h_1',
+                  name: 'PDSSD Dadimunda Yatikawa (06.08.26)',
+                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Dadimunda-Yatikawa_06.08.26.wav`
+                },
+                {
+                  id: 'dew_3h_2',
+                  name: 'PDSSD Pattini Yatikawa (06.08.26)',
+                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Pattini-Yatikawa_06.08.26.wav`
+                },
+                {
+                  id: 'dew_3h_3',
+                  name: 'PDSSD Suniyam Yatikawa (06.08.26)',
+                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Suniyam-Yatikawa_06.08.26.wav`
+                }
+              ]
+            },
+            {
+              siteLetter: 'I',
+              type: 'dropdown',
+              left: '63.96%',
+              top: '72.83%',
+              label: '4-1) Kiri Wehera recordings (Dot 4)',
+              tracks: [
+                {
+                  id: 'dew_41_1',
+                  name: 'Kiri Vehera Bera Haňḍa 1 (08.08.26)',
+                  src: `${S2}\\4) Kiri Vehera (The Milk Stupa)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kiri-Vehera-Bera-Haňḍa-1_08.08.26.wav`
+                },
+                {
+                  id: 'dew_41_2',
+                  name: 'Kiri Vehera Sādu Haňḍa 1 (07.08.26)',
+                  src: `${S2}\\4) Kiri Vehera (The Milk Stupa)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kiri-Vehera-Sādu-Haňḍa-1_07.08.26.wav`
+                },
+                {
+                  id: 'dew_41_3',
+                  name: 'Kiri Vehera Sādu Haňḍa 2 (08.08.26)',
+                  src: `${S2}\\4) Kiri Vehera (The Milk Stupa)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kiri-Vehera-Sādu-Haňḍa-2_08.08.26.wav`
+                },
+                {
+                  id: 'dew_41_4',
+                  name: 'Kiri Vehera Sādu Haňḍa 3 (08.08.26)',
+                  src: `${S2}\\4) Kiri Vehera (The Milk Stupa)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kiri-Vehera-Sādu-Haňḍa-3_08.08.26.wav`
+                }
+              ]
+            }
+          ]
+        },
+        {
+          image: "Drawings/MANTRAMS_TF2_Peterson_Anbunathan-Soundmap_1.1_23.08.26.JPG",
+          alt: "Anbunathan Sound Map 1.1",
+          sites: ["A", "B", "C", "D", "E", "G"],
+          interactive: true,
+          hotspots: [
+            {
+              siteLetter: 'G',
+              left: '40%',
+              top: '13%',
+              width: '18%',
+              height: '16%',
+              title: '14-G) Kaḍawara Dēwālaya (Possessed Pey Virattal)',
+              note: 'Kaḍawara Dēwālaya precinct marked on Anbunathan Sound Map 1.1.'
+            },
+            {
+              siteLetter: 'C',
+              left: '44%',
+              top: '23%',
+              width: '18%',
+              height: '16%',
+              title: '13-C) Aṣṭhaphala Bōdhiya (Pirith and Bana)',
+              note: 'Bodhi tree enclosure recordings of Pirith and Bana chants.'
+            },
+            {
+              siteLetter: 'B',
+              left: '58%',
+              top: '21%',
+              width: '18%',
+              height: '16%',
+              title: '11-B) Kataragama Mahādēwālaya (Bells – Small and Big)',
+              note: 'Temple bells (Ghaṇṭhāraya & Miṇi Geḍi) at Kataragama Mahādēwālaya and Pilliyar Kovil.'
+            },
+            {
+              siteLetter: 'A',
+              left: '50%',
+              top: '30%',
+              width: '22%',
+              height: '18%',
+              title: '10-A / 12-A) Ruhuṇu Mahā Kataragama Dēwālaya',
+              note: 'Coconut Cracking, Arogara [Harohara], Kaavadi Band, Silence and Prayers.'
+            },
+            {
+              siteLetter: 'E',
+              left: '66%',
+              top: '22%',
+              width: '20%',
+              height: '23%',
+              title: '8-E / 9-E) Sri Tewani Amman Kovil (Bajan Sounds)',
+              note: 'Murugan Kovil Bhajan and devotional singing at Sri Tewani Amman Kovil.'
+            },
+            {
+              siteLetter: 'D',
+              left: '79%',
+              top: '68%',
+              width: '18%',
+              height: '18%',
+              title: '4-D) Kataragama Jumma Mosque and Shrine',
+              note: 'Sounds of Mawlavis Reciting recorded at Kataragama Jumma Mosque and Shrine.'
+            }
+          ],
+          recordings: [
+            {
+              siteLetter: 'G',
+              type: 'dropdown',
+              left: '48.52%',
+              top: '19.13%',
+              label: '14-G) Possessed Pey Virattal (Dot 1)',
+              tracks: [
+                { id: 'anb1_14g', name: '14-G) Possessed Pey Virattal [Missing]', src: null }
+              ]
+            },
+            {
+              siteLetter: 'E',
+              type: 'dropdown',
+              left: '74.25%',
+              top: '24.01%',
+              label: '9-E) Bajan Sounds (Dot 2)',
+              tracks: [
+                {
+                  id: 'anb1_9e_1',
+                  name: 'Murugan Kovil Bhajan (25.07.26)',
+                  src: `${S3}\\8) Bajan Sounds\\MANTRAMS_TF2_Peterson_Sri-Tevani-Amman-Kovil_Murugan-Kovil-Bhajan_25.07.26.WAV`
+                }
+              ]
+            },
+            {
+              siteLetter: 'B',
+              type: 'dropdown',
+              left: '66.95%',
+              top: '28.36%',
+              label: '11-B) Bells – Small and Big (Dot 3)',
+              tracks: [
+                {
+                  id: 'anb1_11b_1',
+                  name: 'Bells Small and Big – Ganadevi Kovil Ghantharaya (21.06.26)',
+                  src: `${S3}\\11) Bells – Small and Big\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Bells-Small-and-Big_Ganadevi-Kovil-Ghantharaya_21.06.26.wav`
+                },
+                {
+                  id: 'anb1_11b_2',
+                  name: 'Bells Small and Big – Kataragama Mahadevalaya Ghantharaya (21.06.26)',
+                  src: `${S3}\\11) Bells – Small and Big\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Bells-Small-and-Big_Kataragama-Mahadevalaya-Ghantharaya_21.06.26.wav`
+                },
+                {
+                  id: 'anb1_11b_3',
+                  name: 'Kataragama Mahadewalaya Mini Gedi (08.07.26)',
+                  src: `${S3}\\11) Bells – Small and Big\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Kataragama-Mahadewalaya-Mini-Gedi_08.07.26.wav`
+                },
+                {
+                  id: 'anb1_11b_4',
+                  name: 'Pilliyar [Ganadevi] Kovil Mini Gedi (21.08.26)',
+                  src: `${S3}\\11) Bells – Small and Big\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Pilliyar-[Ganadevi]-Kovil-Mini-Gedi_21.08.26.wav`
+                }
+              ]
+            },
+            {
+              siteLetter: 'C',
+              type: 'dropdown',
+              left: '52.57%',
+              top: '28.95%',
+              label: '13-C) Pirith and Bana (Dot 4)',
+              tracks: [
+                {
+                  id: 'anb1_13c_1',
+                  name: 'Pirith and Bana (06.08.26)',
+                  src: `${S3}\\13) Pirith and Bana\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Pirith-and-Bana_06.08.26.wav`
+                }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '86.99%',
+              top: '29.65%',
+              label: '7) Sounds of People Eating Dansal (Dot 5)',
+              tracks: [
+                { id: 'anb1_7', name: '7) Sounds of People Eating Dansal [Missing]', src: null }
+              ]
+            },
+            {
+              siteLetter: 'A',
+              type: 'dropdown',
+              left: '65.04%',
+              top: '36.39%',
+              label: '10-A) Coconut Cracking, Arogara [Harohara], Kaavadi Band (Dot 6)',
+              tracks: [
+                {
+                  id: 'anb1_10a_1',
+                  name: 'Arogara [Harohara] (30.07.26)',
+                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Arogara[Harohara]_30.07.26.WAV`
+                },
+                {
+                  id: 'anb1_10a_2',
+                  name: 'Kaavadi Band 2 (20.06.26)',
+                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Kaavadi-Band-2_20.06.26.WAV`
+                },
+                {
+                  id: 'anb1_10a_3',
+                  name: 'Diya Kapima 1.2 – Arogara [Harohara] Edit 1.1 (30.07.26)',
+                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Diya-Kapima_1.2_Anbunadhan-Soundmap-1.1-Arogara[Harohara]_Edit-1.1_30.07.26.WAV`
+                },
+                {
+                  id: 'anb1_10a_4',
+                  name: 'Kataragama Coconut Cracking (20.06.26)',
+                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Kataragama-Coconut-Cracking_20.06.26.WAV`
+                },
+                {
+                  id: 'anb1_10a_5',
+                  name: 'Kataragama Kāvāḍi before Pūjā – Kaavadi Band Edit 1.1 #1 (20.06.26)',
+                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Kataragama-Kāvāḍi-before-Pūjā_Anbunadhan-Soundmap-1.1-Kaavadi-Band_Edit-1.1_20.06.26_1.WAV`
+                },
+                {
+                  id: 'anb1_10a_6',
+                  name: 'Kataragama Kāvāḍi before Pūjā – Kaavadi Band Edit 1.1 (20.06.26)',
+                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Kataragama-Kāvāḍi-before-Pūjā_Anbunadhan-Soundmap-1.1-Kaavadi-Band_Edit-1.1_20.06.26.WAV`
+                },
+                {
+                  id: 'anb1_10a_7',
+                  name: 'Kavadi Path 1 (14.08.26)',
+                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Kavadi-Path_1_14.08.26.WAV`
+                }
+              ]
+            },
+            {
+              siteLetter: 'A',
+              type: 'dropdown',
+              left: '53.33%',
+              top: '37.49%',
+              label: '12-A) Silence and Prayers (Dot 7)',
+              tracks: [
+                {
+                  id: 'anb1_12a_1',
+                  name: 'Silence and Prayers (28.07.26)',
+                  src: `${S3}\\12) Silence and Prayers\\MANTRAMS_TF2_Anbunadhan-Soundmap-1_Silence-and-Prayers_28.07.26.wav`
+                }
+              ]
+            },
+            {
+              siteLetter: 'E',
+              type: 'dropdown',
+              left: '73.96%',
+              top: '39.87%',
+              label: '8-E) Bajan Sounds (Dot 8)',
+              tracks: [
+                {
+                  id: 'anb1_8e_1',
+                  name: 'Murugan Kovil Bhajan (25.07.26)',
+                  src: `${S3}\\8) Bajan Sounds\\MANTRAMS_TF2_Peterson_Sri-Tevani-Amman-Kovil_Murugan-Kovil-Bhajan_25.07.26.WAV`
+                }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '52.90%',
+              top: '46.53%',
+              label: '16) Sounds of Buddhist Practices (Dot 9)',
+              tracks: [
+                { id: 'anb1_16', name: '16) Sounds of Buddhist Practices [Missing]', src: null }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '84.76%',
+              top: '46.97%',
+              label: '6) Sound of Film Screened (Dot 10)',
+              tracks: [
+                {
+                  id: 'anb1_6_1',
+                  name: 'Sound of Film Screened (24.06.26)',
+                  src: `${S3}\\6) Sound of Film Screened\\MANTRAMS_TF2_Peterson_Anbunadha-Soundmap-1_Sound-of-Film-Screened_24.06.26.wav`
+                }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '12.26%',
+              top: '48.64%',
+              label: 'i) Sounds of Barbers and Devotees Involving in Shaving (Dot 11)',
+              tracks: [
+                { id: 'anb1_i', name: 'i) Sounds of Barbers and Devotees Involving in Shaving [Missing]', src: null }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '60.29%',
+              top: '52.11%',
+              label: '15) Elephants Blessings (Dot 12)',
+              tracks: [
+                {
+                  id: 'anb1_15_1',
+                  name: 'Apala Duru Kirima Sadana Ala Ayala Sabda 1 (08.08.26)',
+                  src: `${S3}\\15) Elephants Blessing\\MANTRAMS_TF2_Peterson_Apala-Duru-Kirima-Sadana-Ala-Ayala-Sabda_1_08.08.26.WAV`
+                }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '13.10%',
+              top: '55.86%',
+              label: 'ii) Cloth Changing (Dot 13)',
+              tracks: [
+                { id: 'anb1_ii', name: 'ii) Cloth Changing [Missing]', src: null }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '53.08%',
+              top: '60.11%',
+              label: '17) Office Hustle and Sounds of Officials (Dot 14)',
+              tracks: [
+                { id: 'anb1_17', name: '17) Office Hustle and Sounds of Officials [Missing]', src: null }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '13.53%',
+              top: '64.00%',
+              label: 'iii) Viboothis and Mala Selling Vendors (Dot 15)',
+              tracks: [
+                { id: 'anb1_iii', name: 'iii) Viboothis and Mala Selling Vendors [Missing]', src: null }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '79.50%',
+              top: '66.93%',
+              label: '5) Mantras for Kadi Kaali Nool (Dot 16)',
+              tracks: [
+                { id: 'anb1_5', name: '5) Mantras for Kadi Kaali Nool [Missing]', src: null }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '38.95%',
+              top: '74.18%',
+              label: "1) Loudspeakers – 'Kanda Surinduni' (Dot 17)",
+              tracks: [
+                {
+                  id: 'anb1_1_1',
+                  name: "Kataragama Loudspeaker – Clarence Wijewardena 'Kanda Surinduni' (15.07.26)",
+                  src: `${S3}\\1) Loudspeakers\\MANTRAMS_TF2_Peterson_Kataragama-Loudspeaker-Clarence-Wijewardena-'Kanda-Surinduni'_15.07.26.WAV`
+                },
+                {
+                  id: 'anb1_1_2',
+                  name: "Kataragama Loudspeaker – Clarence Wijewardena 'Kanda Surinduni' Edit 1.1 (15.07.26)",
+                  src: `${S3}\\1) Loudspeakers\\MANTRAMS_TF2_Peterson_Kataragama-Loudspeaker-Clarence-Wijewardena-'Kanda-Surinduni'_Edit-1.1_15.07.26.wav`
+                }
+              ]
+            },
+            {
+              siteLetter: 'D',
+              type: 'dropdown',
+              left: '93.26%',
+              top: '77.08%',
+              label: '4-D) Sounds of Mawlavis Reciting (Dot 18)',
+              tracks: [
+                {
+                  id: 'anb1_4d_1',
+                  name: 'Sounds of Mawlavis Reciting (20.08.26)',
+                  src: `${S3}\\4) Sounds of Mawlavis Reciting\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Sounds-of-Mawlavis-Reciting_20.08.26.wav`
+                }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '67.28%',
+              top: '79.47%',
+              label: '3) People Moving (Dot 19)',
+              tracks: [
+                {
+                  id: 'anb1_3_1',
+                  name: 'People Moving (29.07.26)',
+                  src: `${S3}\\3) People Moving\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_People-Moving_29.07.26.wav`
+                }
+              ]
+            },
+            {
+              type: 'dropdown',
+              left: '50.14%',
+              top: '81.44%',
+              label: '2) Sounds of Vendors (Dot 20)',
+              tracks: [
+                {
+                  id: 'anb1_2_1',
+                  name: 'Sounds of Vendors (27.07.26)',
+                  src: `${S3}\\2) Sounds of Vendors\\MANTRAMS_TF2_Peterson_Anbunadhan-Soundmap-1_Sounds-of-Vendors_27.07.26.wav`
+                }
+              ]
+            }
+          ]
+        },
+        {
+          image: "Drawings/MANTRAMS_TF2_Peterson_Anbunathan-Soundmap_1.2_23.08.26.JPG",
+          alt: "Anbunathan Sound Map 1.2",
+          sites: ["C"],
+          interactive: true,
+          hotspots: [
+            {
+              left: '14%',
+              top: '18%',
+              width: '34%',
+              height: '34%',
+              title: 'Anbunathan 2 – River & Preparation Sites (1.1, 1.3, 1.6)',
+              note: 'River Flowing Down / People Bathing, Devotees Making Pongal Rice / Sounds of Preparation, and Vendors Selling Flowers.'
+            },
+            {
+              siteLetter: 'C',
+              left: '54%',
+              top: '18%',
+              width: '34%',
+              height: '34%',
+              title: '2.9-C) Bodhiya also a Vihara (Bodhi Tree, Stupa, Viharaya)',
+              note: 'Bodhiya also a Vihara (Bodhi Tree, Stupa, Viharaya) alongside shrine/kovil markers.'
+            }
+          ],
+          recordings: [
+            { type: 'dropdown', left: '24%', top: '28%', label: '1.1) River Flowing Down / People Bathing', tracks: [{ id: 'anb2_11', name: '1.1) River Flowing Down / People Bathing', src: null }] },
+            { type: 'dropdown', left: '36%', top: '42%', label: '1.3) Devotees Making Pongal Rice / Sounds of Preparation', tracks: [{ id: 'anb2_13', name: '1.3) Devotees Making Pongal Rice / Sounds of Preparation', src: null }] },
+            { type: 'dropdown', left: '28%', top: '58%', label: '1.6) Vendors Selling Flowers, Pooja Banda, Lamps, Coconuts', tracks: [{ id: 'anb2_16', name: '1.6) Vendors Selling Flowers, Pooja Banda, Lamps, Coconuts', src: null }] },
+            { siteLetter: 'C', type: 'dropdown', left: '70%', top: '36%', label: '2.9) Bodhiya also a Vihara', tracks: [{ id: 'anb2_29', name: '2.9) Bodhiya also a Vihara', src: null }] },
+            { type: 'dropdown', left: '64%', top: '62%', label: '1.5) Bell Ringing / Pooja / Coconuts / Fish', tracks: [{ id: 'anb2_15', name: '1.5) Bell Ringing / Pooja / Coconuts / Fish', src: null }] }
+          ]
+        },
+        {
+          image: "Drawings/MANTRAMS_TF2_Peterson_Mawlawi-Soundmap_1.2_05.08.26.JPG",
+          alt: "Mawlawi Sound Map 1.2",
+          sites: [],
+          interactive: true,
+          hotspots: [
+            {
+              left: '14%',
+              top: '18%',
+              width: '34%',
+              height: '34%',
+              title: 'Mawlawi West Study',
+              note: 'Field acoustic observations tracing rhythmic movement and resonant room tones.'
+            },
+            {
+              left: '54%',
+              top: '18%',
+              width: '34%',
+              height: '34%',
+              title: 'Mawlawi East Study',
+              note: 'Layered soundscape sketch capturing ambient reverberation and spatial detail.'
+            }
+          ],
+          recordings: [
+            { id: 'm12_1', left: '32%', top: '36%', label: 'Play Mawlawi 1.2 recording 1' },
+            { id: 'm12_2', left: '70%', top: '36%', label: 'Play Mawlawi 1.2 recording 2' }
+          ]
+        },
+        {
+          image: "Drawings/MANTRAMS_TF2_Peterson_Blank-Soundmap-Pages_06.11.26.JPG",
+          alt: "Blank Soundmap Pages",
+          sites: [],
+          interactive: false,
+          hotspots: [],
+          recordings: []
+        }
+      ];
+
+      let currentPageIndex = 0;
+      let isTurning = false;
+      let activeHotspotIndex = null;
+      let mapScale = 1, mapX = 0, mapY = 0, isDragging = false, startX = 0, startY = 0, panEnabled = true;
+      const siteCycleCursor = {};
+
+      let currentAudio = null;
+      let activePlayingBtn = null;
+
+      pageInputField.max = String(bookPagesData.length);
+      pageTotalLabel.textContent = `/${bookPagesData.length}`;
+
+      function syncPageCounterUI() {
+        pageInputField.max = String(bookPagesData.length);
+        pageTotalLabel.textContent = `/${bookPagesData.length}`;
+        if (document.activeElement !== pageInputField) {
+          pageInputField.value = String(currentPageIndex + 1);
+        }
+      }
+
+      function normalizeSearchText(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+      }
+
+      function buildSearchIndex() {
+        const entries = [];
+
+        Object.entries(standardisedSiteLabels).forEach(([letter, fullLabel]) => {
+          const matchingPages = bookPagesData
+            .map((p, idx) => ({ page: p, idx }))
+            .filter(({ page }) => Array.isArray(page.sites) && page.sites.includes(letter));
+
+          matchingPages.forEach(({ page, idx }) => {
+            const hsIdx = Array.isArray(page.hotspots)
+              ? page.hotspots.findIndex(hs => hs.siteLetter === letter)
+              : -1;
+            entries.push({
+              type: 'Site',
+              title: fullLabel,
+              subtitle: `Page ${idx + 1} · ${page.alt}`,
+              pageIndex: idx,
+              siteLetter: letter,
+              hotspotIndex: hsIdx >= 0 ? hsIdx : null,
+              searchBlob: normalizeSearchText(`${letter} ${fullLabel} page ${idx + 1} ${page.alt}`)
+            });
+          });
+        });
+
+        bookPagesData.forEach((page, pageIdx) => {
+          entries.push({
+            type: 'Page',
+            title: page.alt,
+            subtitle: `Page ${pageIdx + 1} of ${bookPagesData.length}`,
+            pageIndex: pageIdx,
+            siteLetter: null,
+            hotspotIndex: null,
+            searchBlob: normalizeSearchText(`${page.alt} page ${pageIdx + 1} ${(page.sites || []).join(' ')}`)
+          });
+
+          if (Array.isArray(page.hotspots)) {
+            page.hotspots.forEach((hs, hsIdx) => {
+              const siteTitle = hs.siteLetter ? (standardisedSiteLabels[hs.siteLetter] || '') : '';
+              entries.push({
+                type: 'Map Area',
+                title: hs.title || `Area ${hsIdx + 1}`,
+                subtitle: `${hs.note || ''} · Page ${pageIdx + 1}`.trim(),
+                pageIndex: pageIdx,
+                siteLetter: hs.siteLetter || null,
+                hotspotIndex: hsIdx,
+                searchBlob: normalizeSearchText(`${hs.title || ''} ${hs.note || ''} ${siteTitle} ${page.alt} page ${pageIdx + 1}`)
+              });
+            });
+          }
+
+          if (Array.isArray(page.recordings)) {
+            page.recordings.forEach((rec) => {
+              const siteTitle = rec.siteLetter ? (standardisedSiteLabels[rec.siteLetter] || '') : '';
+              const tracks = Array.isArray(rec.tracks) ? rec.tracks : [];
+              if (tracks.length > 0) {
+                tracks.forEach((tr) => {
+                  entries.push({
+                    type: 'Sound',
+                    title: tr.name || rec.label || 'Recording',
+                    subtitle: `${rec.label || ''} · Page ${pageIdx + 1} (${page.alt})`,
+                    pageIndex: pageIdx,
+                    siteLetter: rec.siteLetter || null,
+                    hotspotIndex: null,
+                    searchBlob: normalizeSearchText(`${tr.name || ''} ${rec.label || ''} ${siteTitle} ${page.alt} page ${pageIdx + 1}`)
+                  });
+                });
+              } else if (rec.label) {
+                entries.push({
+                  type: 'Sound',
+                  title: rec.label,
+                  subtitle: `Page ${pageIdx + 1} (${page.alt})`,
+                  pageIndex: pageIdx,
+                  siteLetter: rec.siteLetter || null,
+                  hotspotIndex: null,
+                  searchBlob: normalizeSearchText(`${rec.label} ${siteTitle} ${page.alt} page ${pageIdx + 1}`)
+                });
+              }
+            });
+          }
+        });
+
+        return entries;
+      }
+
+      const searchIndex = buildSearchIndex();
+
+      function getPagesForSite(letter) {
+        return bookPagesData
+          .map((page, idx) => ({ page, idx }))
+          .filter(({ page }) => Array.isArray(page.sites) && page.sites.includes(letter));
+      }
+
+      function jumpToSiteLetter(letter, preferredPageIndex = null) {
+        const matches = getPagesForSite(letter);
+        if (!matches.length) return;
+
+        let targetIdx = null;
+        if (
+          typeof preferredPageIndex === 'number' &&
+          matches.some(m => m.idx === preferredPageIndex)
+        ) {
+          targetIdx = preferredPageIndex;
+        } else {
+          const prevPos = typeof siteCycleCursor[letter] === 'number' ? siteCycleCursor[letter] : -1;
+          const nextPos = (prevPos + 1) % matches.length;
+          siteCycleCursor[letter] = nextPos;
+          targetIdx = matches[nextPos].idx;
+        }
+
+        if (targetIdx === currentPageIndex) {
+          focusHotspotBySiteLetter(letter);
+        } else {
+          jumpToPage(targetIdx, letter);
+        }
+      }
+
+      function stopCurrentAudio() {
+        if (currentAudio) {
+          currentAudio.pause();
+          currentAudio.currentTime = 0;
+          currentAudio = null;
+        }
+        if (activePlayingBtn) {
+          activePlayingBtn.classList.remove('is-playing');
+          activePlayingBtn.setAttribute('aria-pressed', 'false');
+          activePlayingBtn = null;
+        }
+      }
+
+      function playTrack(btn, track) {
+        if (!track) return;
+
+        if (activePlayingBtn === btn && currentAudio) {
+          stopCurrentAudio();
+          recordingStatus.textContent = `Stopped ${track.name}`;
+          return;
+        }
+
+        stopCurrentAudio();
+
+        if (!track.src) {
+          recordingStatus.textContent = `No audio file assigned for ${track.name}`;
+          return;
+        }
+
+        const audioUrl = resolveAudioUrl(track.src);
+        const audio = new Audio(audioUrl);
+        audio.preload = 'auto';
+        currentAudio = audio;
+        activePlayingBtn = btn;
+        btn.classList.add('is-playing');
+        btn.setAttribute('aria-pressed', 'true');
+        void btn.offsetWidth;
+        recordingStatus.textContent = `Playing ${track.name}`;
+
+        audio.addEventListener('ended', () => {
+          if (currentAudio === audio) {
+            stopCurrentAudio();
+            recordingStatus.textContent = `Finished ${track.name}`;
+          }
+        });
+
+        audio.addEventListener('error', () => {
+          const errCode = audio.error ? audio.error.code : 'unknown';
+          console.error('Audio load error (code ' + errCode + '):', track.src, '->', audioUrl);
+          recordingStatus.textContent = `Audio error ${errCode}: ${track.name}`;
+          if (currentAudio === audio) {
+            stopCurrentAudio();
+          }
+        });
+
+        audio.play().catch((err) => {
+          console.error('Audio play rejected:', err, track.src, '->', audioUrl);
+          recordingStatus.textContent = `Unable to play audio: ${track.name}`;
+          if (currentAudio === audio) {
+            stopCurrentAudio();
+          }
+        });
+      }
+
+      function syncStageAspectRatio() {
+        if (bookImg.naturalWidth && bookImg.naturalHeight) {
+          const ratio = bookImg.naturalWidth / bookImg.naturalHeight;
+          const containerW = bookContainer.clientWidth;
+          const containerH = bookContainer.clientHeight;
+          
+          stageInner.style.width = `min(${containerW * 0.85}px, calc(${containerH * 0.78}px * ${ratio}))`;
+          stageInner.style.height = `min(${containerH * 0.78}px, calc(${containerW * 0.85}px / ${ratio}))`;
+        }
+      }
+
+      function updateMapTransform(smooth = false) {
+        surface.style.transition = smooth ? 'transform 0.3s ease' : 'none';
+        surface.style.transform = `translate3d(${mapX}px, ${mapY}px, 0) scale(${mapScale})`;
+        if (document.activeElement !== zoomInputField) zoomInputField.value = Math.round(mapScale * 100);
+      }
+
+      function hideOverlay() {
+        activeHotspotIndex = null;
+        frostedOverlay.classList.remove('is-active', 'has-cutout');
+        frostedOverlay.style.removeProperty('--cutout-x');
+        frostedOverlay.style.removeProperty('--cutout-y');
+        frostedOverlay.style.removeProperty('--cutout-r');
+
+        spotlightCard.classList.remove('is-visible', 'on-left', 'on-right');
+
+        bookPagesContainer.style.transformOrigin = 'center center';
+        bookPagesContainer.style.transform = 'scale(1)';
+      }
+
+      function activateHotspot(idx) {
+        const pageData = bookPagesData[currentPageIndex];
+        if (!pageData || !Array.isArray(pageData.hotspots) || !pageData.hotspots[idx]) return;
+        const hs = pageData.hotspots[idx];
+
+        activeHotspotIndex = idx;
+        const lPct = parseFloat(hs.left) + parseFloat(hs.width) / 2;
+        const tPct = parseFloat(hs.top) + parseFloat(hs.height) / 2;
+
+        const wVal = parseFloat(hs.width);
+        const hVal = parseFloat(hs.height);
+        const radius = Math.max(wVal, hVal) * 0.7 + '%';
+
+        frostedOverlay.style.setProperty('--cutout-x', `${lPct}%`);
+        frostedOverlay.style.setProperty('--cutout-y', `${tPct}%`);
+        frostedOverlay.style.setProperty('--cutout-r', radius);
+        frostedOverlay.classList.add('is-active', 'has-cutout');
+
+        spotlightCardTitle.textContent = hs.title || `Drawing ${idx + 1}`;
+        spotlightCardBody.textContent = hs.note || '';
+        spotlightCard.classList.remove('on-left', 'on-right');
+        spotlightCard.classList.add(lPct < 50 ? 'on-right' : 'on-left', 'is-visible');
+
+        mapScale = 1;
+        mapX = 0;
+        mapY = 0;
+        updateMapTransform(true);
+
+        bookPagesContainer.style.transformOrigin = `${lPct}% ${tPct}%`;
+        bookPagesContainer.style.transform = 'scale(1.55)';
+      }
+
+      function focusHotspotBySiteLetter(letter) {
+        const pageData = bookPagesData[currentPageIndex];
+        if (!pageData || !Array.isArray(pageData.hotspots)) return;
+        const matchIdx = pageData.hotspots.findIndex(hs => hs.siteLetter === letter);
+        if (matchIdx !== -1) {
+          activateHotspot(matchIdx);
+        }
+      }
+
+      function closeAllMultiMenus() {
+        document.querySelectorAll('.recording-container').forEach(el => {
+          el.classList.remove('dropdown-open');
+        });
+      }
+
+      function buildContentsItems() {
+        contentsList.innerHTML = '';
+        bookPagesData.forEach((page, idx) => {
+          if (page.isContents) return;
+          const li = document.createElement('li');
+          const row = document.createElement('div');
+          row.className = 'contents-row';
+
+          const pageBtn = document.createElement('button');
+          pageBtn.type = 'button';
+          pageBtn.className = 'contents-page-link';
+          pageBtn.textContent = page.alt;
+          pageBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (idx !== currentPageIndex) {
+              jumpToPage(idx);
+            }
+          });
+
+          const sitesCell = document.createElement('div');
+          sitesCell.className = 'contents-site-links';
+
+          if (Array.isArray(page.sites) && page.sites.length > 0) {
+            page.sites.forEach((letter) => {
+              const siteTitle = standardisedSiteLabels[letter] || `Site ${letter}`;
+
+              const siteLink = document.createElement('a');
+              siteLink.href = `#site-${letter}-page-${idx + 1}`;
+              siteLink.className = 'site-page-link';
+              siteLink.textContent = letter;
+              siteLink.title = `${siteTitle} — Jump to Page ${idx + 1} with spotlight focus`;
+              siteLink.setAttribute('aria-label', `${siteTitle}, jump to Page ${idx + 1} in spotlight mode`);
+
+              siteLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                jumpToSiteLetter(letter, idx);
+              });
+
+              sitesCell.appendChild(siteLink);
+            });
+          } else {
+            const dash = document.createElement('span');
+            dash.className = 'contents-empty-dash';
+            dash.textContent = '—';
+            sitesCell.appendChild(dash);
+          }
+
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'contents-item-meta';
+          const stationCount = page.recordings ? page.recordings.length : 0;
+          metaSpan.textContent = stationCount > 0
+            ? `Page ${idx + 1} · ${stationCount} ${stationCount === 1 ? 'station' : 'stations'}`
+            : `Page ${idx + 1}`;
+
+          row.appendChild(pageBtn);
+          row.appendChild(sitesCell);
+          row.appendChild(metaSpan);
+
+          li.appendChild(row);
+          contentsList.appendChild(li);
+        });
+      }
+
+      function loadPageImageWithCaseFallback(primarySrc) {
+        imageDebugNotice.classList.remove('is-visible');
+        bookImg.style.display = 'block';
+
+        const baseWithoutExt = primarySrc.replace(/\.[^/.]+$/, '');
+        const candidates = [
+          primarySrc,
+          `${baseWithoutExt}.jpg`,
+          `${baseWithoutExt}.JPG`,
+          `${baseWithoutExt}.jpeg`,
+          `${baseWithoutExt}.png`
+        ];
+        let attempt = 0;
+
+        bookImg.onerror = () => {
+          attempt++;
+          if (attempt < candidates.length) {
+            bookImg.src = candidates[attempt];
+          } else {
+            bookImg.style.display = 'none';
+            imageDebugPath.textContent = primarySrc;
+            imageDebugNotice.classList.add('is-visible');
+          }
+        };
+
+        bookImg.onload = () => {
+          imageDebugNotice.classList.remove('is-visible');
+          bookImg.style.display = 'block';
+          syncStageAspectRatio();
+        };
+
+        bookImg.src = candidates[0];
+      }
+
+      function populatePageContent(index) {
+        const pageData = bookPagesData[index];
+        bookImg.alt = pageData.alt;
+        loadPageImageWithCaseFallback(pageData.image);
+        syncPageCounterUI();
+
+        interactiveLayer.innerHTML = '';
+        hideOverlay();
+        stopCurrentAudio();
+
+        if (pageData.isContents) {
+          buildContentsItems();
+          contentsCard.classList.add('is-visible');
+        } else {
+          contentsCard.classList.remove('is-visible');
+        }
+
+        if (pageData.interactive) {
+          pageData.hotspots.forEach((hs, idx) => {
+            const btn = document.createElement('button');
+            btn.className = `drawing-hotspot hotspot-${idx}`;
+            btn.type = 'button';
+            btn.setAttribute('aria-label', hs.title || 'Focus drawing region');
+            btn.style.cssText = `--left: ${hs.left}; --top: ${hs.top}; --width: ${hs.width}; --height: ${hs.height};`;
+            
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+
+              if (activeHotspotIndex === idx && frostedOverlay.classList.contains('is-active')) {
+                hideOverlay();
+                return;
+              }
+              
+              activateHotspot(idx);
+            });
+
+            interactiveLayer.appendChild(btn);
+          });
+
+          const pageOffset = index * 2;
+          pageData.recordings.forEach((rec, rIdx) => {
+            const combo = buttonColorCombos[(pageOffset + rIdx) % buttonColorCombos.length];
+
+            const lNum = parseFloat(rec.left) || 50;
+            const tNum = parseFloat(rec.top) || 50;
+            const dirClasses = [
+              tNum < 45 ? 'opens-down' : '',
+              lNum > 55 ? 'opens-left' : ''
+            ].filter(Boolean).join(' ');
+
+            const container = document.createElement('div');
+            container.className = `recording-container ${dirClasses}`.trim();
+            container.style.cssText = `
+              left: ${rec.left};
+              top: ${rec.top};
+              --ring-outer: ${combo.ringOuter};
+              --ring-inner: ${combo.ringInner};
+              --dot-color: ${combo.dotColor};
+              --glow-color: ${combo.glowColor};
+              --glow-soft: ${combo.glowSoft};
+            `;
+
+            const mainBtn = document.createElement('button');
+            mainBtn.className = 'recording-button';
+            mainBtn.type = 'button';
+            mainBtn.setAttribute('aria-label', rec.label);
+            mainBtn.setAttribute('aria-pressed', 'false');
+
+            mainBtn.innerHTML = `
+              <div class="handdrawn-core"></div>
+              <svg class="sound-glyph" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="3.5" /></svg>
+            `;
+
+            const tracks = Array.isArray(rec.tracks) && rec.tracks.length > 0
+              ? rec.tracks
+              : [{ id: rec.id || '1', name: rec.label || 'Recording', src: rec.src || null }];
+
+            const matchingSitePages = rec.siteLetter ? getPagesForSite(rec.siteLetter) : [];
+
+            const dropdownMenu = document.createElement('div');
+            dropdownMenu.className = 'recording-dropdown-menu';
+
+            tracks.forEach((track, tIdx) => {
+              const item = document.createElement('button');
+              item.type = 'button';
+              item.className = 'dropdown-item' + (!track.src ? ' is-missing' : '');
+              item.textContent = `${tIdx + 1}. ${track.name}`;
+              if (track.src) item.title = track.src;
+              item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                container.classList.remove('dropdown-open');
+                playTrack(mainBtn, track);
+              });
+              dropdownMenu.appendChild(item);
+            });
+
+            if (rec.siteLetter && matchingSitePages.length > 0) {
+              const sitePagesBox = document.createElement('div');
+              sitePagesBox.className = 'dropdown-site-pages';
+
+              const siteLabel = document.createElement('div');
+              siteLabel.className = 'dropdown-site-pages-label';
+              siteLabel.textContent = `This site (${standardisedSiteLabels[rec.siteLetter] || `Site ${rec.siteLetter}`}) can be found in these pages:`;
+              sitePagesBox.appendChild(siteLabel);
+
+              const pagesList = document.createElement('div');
+              pagesList.className = 'dropdown-site-pages-list';
+
+              matchingSitePages.forEach(({ page: targetPage, idx: targetIdx }) => {
+                const pageLink = document.createElement('a');
+                pageLink.href = `#site-${rec.siteLetter}-page-${targetIdx + 1}`;
+                pageLink.className = 'dropdown-page-link';
+                pageLink.innerHTML = `
+                  <span>Page ${targetIdx + 1} — ${targetPage.alt}</span>
+                  <span class="dropdown-page-link-badge">Spotlight ${rec.siteLetter} →</span>
+                `;
+                pageLink.title = `Jump to Page ${targetIdx + 1} (${targetPage.alt}) with spotlight focused on Site ${rec.siteLetter}`;
+
+                pageLink.addEventListener('click', (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  container.classList.remove('dropdown-open');
+                  jumpToSiteLetter(rec.siteLetter, targetIdx);
+                });
+
+                pagesList.appendChild(pageLink);
+              });
+
+              sitePagesBox.appendChild(pagesList);
+              dropdownMenu.appendChild(sitePagesBox);
+            }
+
+            mainBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const isOpen = container.classList.contains('dropdown-open');
+              closeAllMultiMenus();
+              if (!isOpen) container.classList.add('dropdown-open');
+            });
+
+            container.appendChild(mainBtn);
+            container.appendChild(dropdownMenu);
+            interactiveLayer.appendChild(container);
+          });
+        }
+      }
+
+      window.addEventListener('resize', syncStageAspectRatio);
+      populatePageContent(currentPageIndex);
+
+      let dragMoved = false;
+      bookContainer.addEventListener('click', (e) => {
+        if (dragMoved) {
+          dragMoved = false;
+          return;
+        }
+        closeAllMultiMenus();
+        if (e.target.closest('.drawing-hotspot, .recording-container, .spotlight-text-card, .contents-page-card, .bottom-panel, .top-panel, .nav-arrow')) return;
+        if (frostedOverlay.classList.contains('is-active')) {
+          hideOverlay();
+        }
+      });
+
+      const searchContainer = document.getElementById('search-container');
+      const searchToggleBtn = document.getElementById('search-toggle-btn');
+      const searchInput = document.getElementById('search-input');
+      const searchResultsDropdown = document.getElementById('search-results-dropdown');
+      let currentSearchMatches = [];
+      let highlightedSearchIndex = -1;
+
+      function closeSearchResults() {
+        searchResultsDropdown.classList.remove('is-open');
+        highlightedSearchIndex = -1;
+      }
+
+      function selectSearchResult(entry) {
+        if (!entry) return;
+        closeSearchResults();
+        if (entry.pageIndex === currentPageIndex) {
+          if (typeof entry.hotspotIndex === 'number') {
+            activateHotspot(entry.hotspotIndex);
+          } else if (entry.siteLetter) {
+            focusHotspotBySiteLetter(entry.siteLetter);
+          }
+        } else {
+          jumpToPage(entry.pageIndex, entry.siteLetter || null, entry.hotspotIndex);
+        }
+      }
+
+      function renderSearchResults(query) {
+        const terms = normalizeSearchText(query).trim().split(/\s+/).filter(Boolean);
+        searchResultsDropdown.innerHTML = '';
+        highlightedSearchIndex = -1;
+
+        if (!terms.length) {
+          currentSearchMatches = [];
+          closeSearchResults();
+          return;
+        }
+
+        const matches = searchIndex
+          .filter(item => terms.every(t => item.searchBlob.includes(t)))
+          .slice(0, 12);
+
+        currentSearchMatches = matches;
+        searchResultsDropdown.classList.add('is-open');
+
+        if (!matches.length) {
+          const empty = document.createElement('div');
+          empty.className = 'search-empty-state';
+          empty.textContent = `No matches for "${query.trim()}"`;
+          searchResultsDropdown.appendChild(empty);
+          return;
+        }
+
+        matches.forEach((item, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'search-result-item';
+          btn.setAttribute('role', 'option');
+          btn.innerHTML = `
+            <div class="search-result-top">
+              <span>${item.title}</span>
+              <span class="search-result-badge">${item.type} · P.${item.pageIndex + 1}</span>
+            </div>
+            ${item.subtitle ? `<div class="search-result-sub">${item.subtitle}</div>` : ''}
+          `;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectSearchResult(item);
+          });
+          btn.addEventListener('mouseenter', () => {
+            highlightedSearchIndex = idx;
+            updateSearchHighlight();
+          });
+          searchResultsDropdown.appendChild(btn);
+        });
+      }
+
+      function updateSearchHighlight() {
+        const items = searchResultsDropdown.querySelectorAll('.search-result-item');
+        items.forEach((el, idx) => {
+          el.classList.toggle('is-highlighted', idx === highlightedSearchIndex);
+          if (idx === highlightedSearchIndex) {
+            el.scrollIntoView({ block: 'nearest' });
+          }
+        });
+      }
+
+      searchInput.addEventListener('input', () => {
+        renderSearchResults(searchInput.value);
+      });
+
+      searchInput.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'ArrowDown' && currentSearchMatches.length > 0) {
+          e.preventDefault();
+          highlightedSearchIndex = (highlightedSearchIndex + 1) % currentSearchMatches.length;
+          updateSearchHighlight();
+        } else if (e.key === 'ArrowUp' && currentSearchMatches.length > 0) {
+          e.preventDefault();
+          highlightedSearchIndex = (highlightedSearchIndex - 1 + currentSearchMatches.length) % currentSearchMatches.length;
+          updateSearchHighlight();
+        } else if (e.key === 'Enter' && currentSearchMatches.length > 0) {
+          e.preventDefault();
+          const chosen = currentSearchMatches[highlightedSearchIndex >= 0 ? highlightedSearchIndex : 0];
+          selectSearchResult(chosen);
+        } else if (e.key === 'Escape') {
+          closeSearchResults();
+          searchInput.blur();
+        }
+      });
+
+      searchToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isActive = searchContainer.classList.toggle('is-active');
+        searchToggleBtn.setAttribute('aria-expanded', isActive ? 'true' : 'false');
+        if (isActive) {
+          searchInput.focus();
+          if (searchInput.value.trim()) renderSearchResults(searchInput.value);
+        } else {
+          closeSearchResults();
+          searchInput.blur();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!searchContainer.contains(e.target)) {
+          searchContainer.classList.remove('is-active');
+          searchToggleBtn.setAttribute('aria-expanded', 'false');
+          closeSearchResults();
+        }
+      });
+
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+
+      function jumpToPage(newIndex, focusSiteLetter = null, focusHotspotIndex = null) {
+        if (isTurning) return;
+        if (newIndex < 0 || newIndex >= bookPagesData.length || newIndex === currentPageIndex) {
+          syncPageCounterUI();
+          if (typeof focusHotspotIndex === 'number') activateHotspot(focusHotspotIndex);
+          else if (focusSiteLetter) focusHotspotBySiteLetter(focusSiteLetter);
+          return;
+        }
+
+        const direction = newIndex > currentPageIndex ? 1 : -1;
+        isTurning = true;
+        closeAllMultiMenus();
+        stopCurrentAudio();
+        
+        const outClass = direction > 0 ? 'slide-out-left' : 'slide-out-right';
+        const inClass = direction > 0 ? 'slide-in-from-right' : 'slide-in-from-left';
+
+        bookPageWrapper.classList.remove('slide-out-left', 'slide-out-right', 'slide-in-from-left', 'slide-in-from-right');
+        bookPageWrapper.classList.add(outClass);
+
+        setTimeout(() => {
+          currentPageIndex = newIndex;
+          populatePageContent(currentPageIndex);
+
+          bookPageWrapper.classList.remove(outClass);
+          bookPageWrapper.classList.add(inClass);
+
+          void bookPageWrapper.offsetWidth;
+
+          requestAnimationFrame(() => {
+            bookPageWrapper.classList.remove(inClass);
+            if (typeof focusHotspotIndex === 'number' || focusSiteLetter) {
+              requestAnimationFrame(() => {
+                if (typeof focusHotspotIndex === 'number') activateHotspot(focusHotspotIndex);
+                else if (focusSiteLetter) focusHotspotBySiteLetter(focusSiteLetter);
+              });
+            }
+          });
+
+          setTimeout(() => {
+            isTurning = false;
+            syncPageCounterUI();
+            syncStageAspectRatio();
+          }, 450);
+        }, 420);
+      }
+
+      function turnPage(direction) {
+        jumpToPage(currentPageIndex + direction);
+      }
+
+      function commitTypedPageInput() {
+        const parsed = parseInt(pageInputField.value, 10);
+        if (!isNaN(parsed)) {
+          const clampedPage = Math.max(1, Math.min(bookPagesData.length, parsed));
+          pageInputField.value = String(clampedPage);
+          jumpToPage(clampedPage - 1);
+        } else {
+          pageInputField.value = String(currentPageIndex + 1);
+        }
+      }
+
+      pageInputField.addEventListener('change', commitTypedPageInput);
+      pageInputField.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          commitTypedPageInput();
+          pageInputField.blur();
+        } else if (e.key === 'Escape') {
+          pageInputField.value = String(currentPageIndex + 1);
+          pageInputField.blur();
+        }
+      });
+
+      prevBtn.addEventListener('click', (e) => { e.stopPropagation(); turnPage(-1); });
+      nextBtn.addEventListener('click', (e) => { e.stopPropagation(); turnPage(1); });
+
+      const zoomInputField = document.getElementById('zoom-input-field');
+      const panToggleBtn = document.getElementById('pan-toggle-btn');
+      const resetViewBtn = document.getElementById('reset-view-btn');
+
+      zoomInputField.addEventListener('change', () => {
+        let val = parseFloat(zoomInputField.value);
+        if (!isNaN(val)) {
+          mapScale = Math.max(0.25, Math.min(5, val / 100));
+          updateMapTransform(true);
+        } else {
+          zoomInputField.value = Math.round(mapScale * 100);
+        }
+      });
+
+      zoomInputField.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') zoomInputField.blur();
+      });
+      document.getElementById('zoom-in-btn').addEventListener('click', (e) => { e.stopPropagation(); mapScale = Math.min(mapScale + 0.25, 5); updateMapTransform(true); });
+      document.getElementById('zoom-out-btn').addEventListener('click', (e) => { e.stopPropagation(); mapScale = Math.max(mapScale - 0.25, 0.25); updateMapTransform(true); });
+      resetViewBtn.addEventListener('click', (e) => { e.stopPropagation(); mapScale = 1; mapX = 0; mapY = 0; updateMapTransform(true); });
+
+      panToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        panEnabled = !panEnabled;
+        panToggleBtn.classList.toggle('is-active', panEnabled);
+        panToggleBtn.setAttribute('aria-pressed', panEnabled ? 'true' : 'false');
+        if (panEnabled) surface.classList.add('is-panning-enabled');
+        else { surface.classList.remove('is-panning-enabled', 'is-dragging'); isDragging = false; }
+      });
+
+      bookContainer.addEventListener('mousedown', (e) => {
+        if (!panEnabled || e.target.closest('.bottom-panel, .top-panel, .nav-arrow, .recording-container, .spotlight-text-card, .contents-page-card')) return;
+        isDragging = true;
+        dragMoved = false;
+        startX = e.clientX - mapX;
+        startY = e.clientY - mapY;
+        surface.classList.add('is-dragging');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging || !panEnabled) return;
+        const dx = e.clientX - startX - mapX;
+        const dy = e.clientY - startY - mapY;
+        if (Math.hypot(dx, dy) > 4) dragMoved = true;
+        mapX = e.clientX - startX;
+        mapY = e.clientY - startY;
+        updateMapTransform(false);
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        surface.classList.remove('is-dragging');
+      });
+    });
+  </script>
+</body>
+</html>
