@@ -1,0 +1,36 @@
+# Sound-Maps — files Git should ignore
+# Keep this file in the top folder of the repository, next to README.md
+
+# Secrets — never commit these
+.env
+.env.local
+*.key
+*.pem
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor / IDE local settings
+.vscode/
+.idea/
+*.swp
+*~
+
+# Python / Jupyter (if notebooks are added later)
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Node / build tools — the mock-up is frontend-only with no build step,
+# but ignore these if they ever appear by accident
+node_modules/
+dist/
+build/
+
+# Large local exports / drafts — keep only the final assets in the repo
+*.tmp
+*.bak
