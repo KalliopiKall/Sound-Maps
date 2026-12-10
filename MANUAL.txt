@@ -1,0 +1,167 @@
+Sound-Maps — How to operate the code in GitHub Codespaces
+========================================================
+
+This manual is for the Sound-Maps repository:
+https://github.com/KalliopiKall/Sound-Maps
+
+The page is MockupStyle1.html — a visual mock-up of an
+interactive book page. Frontend-only, no backend, no frameworks,
+no build step. It runs in a browser, it is not published on the web.
+
+1. Open the Codespace
+----------------------
+1. Go to https://github.com/KalliopiKall/Sound-Maps
+2. Click the green "Code" button, then "Codespaces"
+3. Click the existing Codespace "potential happiness",
+   or "Create codespace on main" for a new one
+4. Wait for VS Code to load in the browser
+
+If you create a NEW Codespace, it will use
+.devcontainer/devcontainer.json, which installs:
+- Live Preview (ms-vscode.live-preview)
+- Live Server (ritwickdey.LiveServer)
+and forwards port 8000 for a static preview.
+
+The OLD Codespace was created before that file existed,
+so it only has Live Server, and python3 is not installed
+there. Use Live Server on port 5500 in that Codespace.
+To get Live Preview and python3, rebuild the Codespace
+or start a fresh one:
+  Codespaces menu (bottom left) > Rebuild Container,
+  or delete the old Codespace and create a new one.
+
+2. Preview the page (Live Server)
+----------------------------------
+1. In the Codespace file explorer, open MockupStyle1.html
+2. Right-click MockupStyle1.html > "Open with Live Server",
+   or click "Go Live" at the bottom right of VS Code
+3. A browser tab opens, like:
+   https://potential-happiness-pj5wxvwwqr7qfrr4v-5500.app.github.dev/MockupStyle1.html
+   The exact Codespace name / port will differ for a new Codespace.
+4. Use the arrows at the bottom of the book page to move
+   between pages 1-7. The page reloads automatically
+   when you save a change in the HTML file.
+
+Live Preview (new Codespaces only):
+  Right-click MockupStyle1.html > "Show Preview",
+  or use the Live Preview icon in VS Code.
+
+Alternative preview (new Codespaces only, python3):
+  In the terminal, run:
+      python3 -m http.server 8000
+  Then open the forwarded port 8000 in the browser.
+
+Do NOT use port 8000 / python3 in the old Codespace —
+python3 is not installed there, so it will say
+"python3: command not found". Use Live Server instead.
+
+3. How the images work
+-----------------------
+The page loads its drawings from the Drawings/ folder,
+with relative paths from the repo root, for example:
+  Drawings/Handwritten-Soundmap-Abstract_1.1_06.11.26.JPG
+  Drawings/Dewapriya-Sound-Map_1.2_05.08.26.JPG
+  Drawings/Anbunathan-Soundmap_1.1_23.08.26.JPG
+
+Other images at the repo root:
+  omnibus-logo-white.png  — the logo
+  sand.jpg                — the sand background
+
+If a page shows "Image file not found at relative path:
+Drawings/..." it means that JPG file is missing from
+Drawings/, not that the path in the HTML is wrong.
+Check that the exact filename (including spelling,
+capital letters, and .JPG) is in Drawings/.
+
+The 7 pages use these 6 drawings:
+  Page 1: Handwritten-Soundmap-Abstract_1.1_06.11.26.JPG
+  Page 2: Blank-Soundmap-Pages_06.11.26.JPG
+  Page 3: Dewapriya-Sound-Map_1.2_05.08.26.JPG
+  Page 4: Anbunathan-Soundmap_1.1_23.08.26.JPG
+  Page 5: Anbunathan-Soundmap_1.2_23.08.26.JPG
+  Page 6: Mawlawi-Soundmap_1.2_05.08.26.JPG
+  Page 7: Blank-Soundmap-Pages_06.11.26.JPG (same as page 2)
+
+Audio files, if used, live in Sounds/.
+
+4. Add or replace an image
+---------------------------
+1. Drag the JPG file into the Drawings/ folder in the
+   Codespace file explorer, or upload it to
+   Drawings/ on github.com
+2. Keep the exact filename the HTML expects,
+   or update the filename in MockupStyle1.html
+   in the bookPagesData list to match the new file
+3. Save the HTML file (Ctrl+S on Windows)
+4. Refresh the Live Server preview tab
+
+Upload limits:
+- github.com web upload: max 25 MB per file
+- Codespace / git push: max 100 MB per file
+  (Git warns over 50 MB)
+- Over 100 MB: use Git LFS, or GitHub Releases
+
+5. Save your changes to GitHub (commit and push)
+-------------------------------------------------
+Adding or editing files in a Codespace does NOT
+automatically save them to GitHub. You must commit
+and push, or they will be lost if the Codespace
+is deleted / rebuilt.
+
+In VS Code:
+1. Save open files: Ctrl+S
+2. Click Source Control (branching icon, left side)
+3. Click + to stage the changed / new files
+4. Type a commit message, e.g. "Add missing Drawings JPGs"
+5. Click Commit, then Sync Changes / Push
+
+Or in the terminal:
+    git add Drawings/
+    git commit -m "Add missing Drawings JPGs"
+    git push
+
+Check on github.com that the files are listed
+under https://github.com/KalliopiKall/Sound-Maps
+
+6. Troubleshooting
+-------------------
+- Preview shows "Image file not found":
+  The JPG is missing from Drawings/. Upload / extract
+  it with the exact filename from section 3.
+  Do not rename the file in the HTML to point at
+  a different drawing — that would show the wrong image.
+
+- Drawings.zip is in the repo but no Drawings/ folder:
+  Unzip it in the Codespace terminal:
+      unzip Drawings.zip -d Drawings/
+  Then commit and push the Drawings/ folder.
+
+- Live Preview is missing:
+  This Codespace was created before Live Preview was
+  added to .devcontainer/devcontainer.json.
+  Rebuild the Codespace or create a new one.
+
+- "python3: command not found":
+  Same reason — old Codespace, no python3.
+  Use Live Server (Go Live, port 5500) instead,
+  or rebuild / create a new Codespace.
+
+- Live Server stopped / preview tab says "Connecting":
+  In the Codespace, click "Go Live" again to restart
+  it on port 5500, then refresh the preview tab.
+
+- Changes do not appear on github.com:
+  You have not committed and pushed yet.
+  See section 5.
+
+Files in this repo
+------------------
+  MockupStyle1.html   — the page (only HTML file, no index.html yet)
+  README.md            — what the repo is
+  .gitignore           — files Git should ignore
+  .devcontainer/devcontainer.json — Codespaces setup
+  AGENTS.md            — mock-up rules
+  Drawings/            — drawings (JPG / PDF)
+  Sounds/              — audio files (.wav)
+  buttons.jpg, omnibus-logo-white.png, sand.jpg — page assets
+  Dewapriya-Soundmap-Contents-1.2.docx — contents document
