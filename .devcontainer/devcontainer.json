@@ -1,0 +1,12 @@
+{
+  "name": "Sound-Maps",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "SoundMaps preview",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "python3 --version && echo 'Sound-Maps ready. To preview, run: python3 -m http.server 8000'"
+}
