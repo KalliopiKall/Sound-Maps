@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Interactive Book Page Mockup Visualization</title>
   
-  <!-- Google Fonts: Noto Sans -->
+  <!-- Google Fonts: Noto Sans + Shadows Into Light -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Shadows+Into+Light&display=swap" rel="stylesheet">
 
   <style>
     /* ----------------------------------------------------
@@ -392,26 +392,46 @@
       cursor: pointer;
       z-index: 14;
     }
-/* Small page badges shown at the end of Contents-page entries. */
+/* Small page markers shown at the end of Contents-page entries, styled as handwritten marginalia (handwriting font, chocolate-brown ink, loose hand-drawn circle, no pill background or shadow). Badges sit in the page interactive layer at the measured centre of each handwritten row (badgeRow), in a fixed column per side, so multi-page groups share one right edge. */
 .contents-page-badges {
   position: absolute;
-  left: calc(100% + 4px);
   top: 50%;
   transform: translateY(-50%);
   display: flex;
-  gap: 3px;
+  gap: 2px;
+  align-items: center;
+  z-index: 15;
+}
+.contents-page-badges--left {
+  left: 25.5%;
+}
+.contents-page-badges--right {
+  right: 4%; /* nudged 1% right: the wider handwritten markers need the extra clearance so D clears SHRINE. */
 }
 .contents-page-badge {
-  display: inline-block;
-  font-size: clamp(10px, 1.3cqw, 14px);
-  line-height: 1.25;
-  padding: 0 6px 1px;
-  border: 1.5px dashed rgba(24, 75, 62, 0.85);
-  border-radius: 999px;
-  background: rgba(255, 253, 245, 0.92);
-  color: #184b3e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-family: "Shadows Into Light", cursive; font-size: clamp(15px, 1.9cqw, 24px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  padding: 0 9px 1px;
+  border: 1.5px solid rgba(92, 58, 33, 0.65);
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  background: transparent;
+  color: #5c3a21;
   white-space: nowrap;
   cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.contents-page-badge:hover {
+  border-color: rgba(63, 39, 22, 0.95); color: #3f2716;
+}
+.contents-page-badge:focus-visible {
+  outline: 2px solid rgba(92, 58, 33, 0.65);
+  outline-offset: 1px;
 }
 
     /* Stable circular spotlight mask */
@@ -1612,18 +1632,18 @@
           sites: [],
           interactive: true,
           hotspots: [
-      { targetPage: 2, left: '1%', top: '13%', width: '24%', height: '6%', title: '1. Dewapriya - go to page 3' },
-      { targetPage: 3, left: '1%', top: '23%', width: '24%', height: '6%', title: '2. Anbunadhan (I) - go to page 4' },
-      { targetPage: 4, left: '1%', top: '32%', width: '24%', height: '6%', title: '3. Anbunadhan (II) - go to page 5' },
-      { targetPage: 2, siteLetter: 'A', left: '46%', top: '13%', width: '40%', height: '6%', title: 'A. Ruhunu Maha Kataragama Dewalaya - go to page 3' },
-      { targetPage: 2, siteLetter: 'B', left: '46%', top: '19%', width: '40%', height: '6%', title: 'B. Kataragama Maha Dewalaya - go to page 3' },
-      { targetPage: 2, siteLetter: 'C', left: '46%', top: '24%', width: '40%', height: '6%', title: 'C. Asthapala Bodhiya - go to page 3' },
-      { targetPage: 2, siteLetter: 'D', left: '46%', top: '29%', width: '40%', height: '6%', title: 'D. Kataragama Jumma Mosque and Shrine - go to page 3' },
-      { targetPage: 2, siteLetter: 'E', left: '46%', top: '34%', width: '40%', height: '6%', title: 'E. Sri Tewani Amman Kovil - go to page 3' },
+      { targetPage: 2, left: '1%', top: '13%', badgeRow: '17%', width: '24%', height: '6%', title: '1. Dewapriya - go to page 3' },
+      { targetPage: 3, left: '1%', top: '23%', badgeRow: '26.3%', width: '24%', height: '6%', title: '2. Anbunadhan (I) - go to page 4' },
+      { targetPage: 4, left: '1%', top: '32%', badgeRow: '34.8%', width: '24%', height: '6%', title: '3. Anbunadhan (II) - go to page 5' },
+      { targetPage: 2, siteLetter: 'A', left: '46%', top: '13%', badgeRow: '14.5%', width: '40%', height: '6%', title: 'A. Ruhunu Maha Kataragama Dewalaya - go to page 3' },
+      { targetPage: 2, siteLetter: 'B', left: '46%', top: '19%', badgeRow: '19.9%', width: '40%', height: '6%', title: 'B. Kataragama Maha Dewalaya - go to page 3' },
+      { targetPage: 2, siteLetter: 'C', left: '46%', top: '24%', badgeRow: '24.9%', width: '40%', height: '6%', title: 'C. Asthapala Bodhiya - go to page 3' },
+      { targetPage: 2, siteLetter: 'D', left: '46%', top: '29%', badgeRow: '28.6%', width: '40%', height: '6%', title: 'D. Kataragama Jumma Mosque and Shrine - go to page 3' },
+      { targetPage: 2, siteLetter: 'E', left: '46%', top: '34%', badgeRow: '34.8%', width: '40%', height: '6%', title: 'E. Sri Tewani Amman Kovil - go to page 3' },
       { targetPage: 2, siteLetter: 'F', left: '46%', top: '39%', width: '40%', height: '6%', title: 'F. Ganadevi Kovil - go to page 3' },
-      { targetPage: 2, badgeTop: '-15%', siteLetter: 'G', left: '46%', top: '43%', width: '40%', height: '6%', title: 'G. Kadawara Dewalaya - go to page 3' },
-      { targetPage: 2, badgeTop: '30%', siteLetter: 'H', left: '46%', top: '47%', width: '40%', height: '9%', title: 'H. Pattini/Dadimunda/Saman/Suniyam Dewale - go to page 3' },
-      { targetPage: 2, badgeTop: '-20%', siteLetter: 'I', left: '46%', top: '55%', width: '40%', height: '6%', title: 'I. Kiri Vehera - go to page 3' },
+      { targetPage: 2, siteLetter: 'G', left: '46%', top: '43%', badgeRow: '42.3%', width: '40%', height: '6%', title: 'G. Kadawara Dewalaya - go to page 3' },
+      { targetPage: 2, siteLetter: 'H', left: '46%', top: '47%', badgeRow: '47.9%', width: '40%', height: '9%', title: 'H. Pattini/Dadimunda/Saman/Suniyam Dewale - go to page 3' },
+      { targetPage: 2, siteLetter: 'I', left: '46%', top: '55%', badgeRow: '53.4%', width: '40%', height: '6%', title: 'I. Kiri Vehera - go to page 3' },
       { targetPage: 2, siteLetter: 'J', left: '46%', top: '60%', width: '40%', height: '6%', title: 'J. Mal Kada - go to page 3' },
       { targetPage: 2, siteLetter: 'K', left: '46%', top: '65%', width: '40%', height: '6%', title: 'K. Mahasen Dewalaya - go to page 3' },
       { targetPage: 2, siteLetter: 'L', left: '46%', top: '69%', width: '40%', height: '6%', title: 'L. Dadimunda Dewalaya - go to page 3' },
@@ -2645,8 +2665,9 @@
     const badgePages = hs.siteLetter ? getPagesForSite(hs.siteLetter) : [{ idx: hs.targetPage }];
     if (badgePages.length) {
       const badgeBox = document.createElement('span');
-      badgeBox.className = 'contents-page-badges';
-      if (hs.badgeTop) badgeBox.style.top = hs.badgeTop;
+      // Badges sit in the interactive layer, at the measured centre of the handwritten row, in a fixed column per side.
+        badgeBox.className = 'contents-page-badges ' + (parseFloat(hs.left) < 25 ? 'contents-page-badges--left' : 'contents-page-badges--right');
+        badgeBox.style.top = hs.badgeRow || (parseFloat(hs.top) + parseFloat(hs.height) / 2) + '%';
       badgePages.forEach(({ idx: pageIdx }) => {
         const badge = document.createElement('span');
         badge.className = 'contents-page-badge';
@@ -2658,7 +2679,7 @@
         });
         badgeBox.appendChild(badge);
       });
-      btn.appendChild(badgeBox);
+      interactiveLayer.appendChild(badgeBox);
     }
   }
 
