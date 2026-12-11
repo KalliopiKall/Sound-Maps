@@ -392,6 +392,27 @@
       cursor: pointer;
       z-index: 14;
     }
+/* Small page badges shown at the end of Contents-page entries. */
+.contents-page-badges {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 3px;
+}
+.contents-page-badge {
+  display: inline-block;
+  font-size: clamp(10px, 1.3cqw, 14px);
+  line-height: 1.25;
+  padding: 0 6px 1px;
+  border: 1.5px dashed rgba(24, 75, 62, 0.85);
+  border-radius: 999px;
+  background: rgba(255, 253, 245, 0.92);
+  color: #184b3e;
+  white-space: nowrap;
+  cursor: pointer;
+}
 
     /* Stable circular spotlight mask */
     .page-frosted-overlay.has-cutout {
@@ -1585,12 +1606,29 @@
           recordings: []
         },
         {
-          image: "Drawings/MANTRAMS_TF2_Peterson_Blank-Soundmap-Pages_06.11.26.JPG",
+          image: "Drawings/MANTRAMS_TF2_Peterson_Handwritten-Soundmap-Contents_1.2_10.12.26.JPG",
           alt: "Contents Page",
           isContents: true,
           sites: [],
-          interactive: false,
-          hotspots: [],
+          interactive: true,
+          hotspots: [
+      { targetPage: 2, left: '1%', top: '13%', width: '24%', height: '6%', title: '1. Dewapriya - go to page 3' },
+      { targetPage: 3, left: '1%', top: '23%', width: '24%', height: '6%', title: '2. Anbunadhan (I) - go to page 4' },
+      { targetPage: 4, left: '1%', top: '32%', width: '24%', height: '6%', title: '3. Anbunadhan (II) - go to page 5' },
+      { targetPage: 2, siteLetter: 'A', left: '46%', top: '13%', width: '40%', height: '6%', title: 'A. Ruhunu Maha Kataragama Dewalaya - go to page 3' },
+      { targetPage: 2, siteLetter: 'B', left: '46%', top: '19%', width: '40%', height: '6%', title: 'B. Kataragama Maha Dewalaya - go to page 3' },
+      { targetPage: 2, siteLetter: 'C', left: '46%', top: '24%', width: '40%', height: '6%', title: 'C. Asthapala Bodhiya - go to page 3' },
+      { targetPage: 2, siteLetter: 'D', left: '46%', top: '29%', width: '40%', height: '6%', title: 'D. Kataragama Jumma Mosque and Shrine - go to page 3' },
+      { targetPage: 2, siteLetter: 'E', left: '46%', top: '34%', width: '40%', height: '6%', title: 'E. Sri Tewani Amman Kovil - go to page 3' },
+      { targetPage: 2, siteLetter: 'F', left: '46%', top: '39%', width: '40%', height: '6%', title: 'F. Ganadevi Kovil - go to page 3' },
+      { targetPage: 2, badgeTop: '-15%', siteLetter: 'G', left: '46%', top: '43%', width: '40%', height: '6%', title: 'G. Kadawara Dewalaya - go to page 3' },
+      { targetPage: 2, badgeTop: '30%', siteLetter: 'H', left: '46%', top: '47%', width: '40%', height: '9%', title: 'H. Pattini/Dadimunda/Saman/Suniyam Dewale - go to page 3' },
+      { targetPage: 2, badgeTop: '-20%', siteLetter: 'I', left: '46%', top: '55%', width: '40%', height: '6%', title: 'I. Kiri Vehera - go to page 3' },
+      { targetPage: 2, siteLetter: 'J', left: '46%', top: '60%', width: '40%', height: '6%', title: 'J. Mal Kada - go to page 3' },
+      { targetPage: 2, siteLetter: 'K', left: '46%', top: '65%', width: '40%', height: '6%', title: 'K. Mahasen Dewalaya - go to page 3' },
+      { targetPage: 2, siteLetter: 'L', left: '46%', top: '69%', width: '40%', height: '6%', title: 'L. Dadimunda Dewalaya - go to page 3' },
+      { targetPage: 2, siteLetter: 'M', left: '46%', top: '74%', width: '40%', height: '6%', title: 'M. Budomha Puja Mandiraya - go to page 3' },
+    ],
           recordings: []
         },
         {
@@ -2569,10 +2607,10 @@
 
         if (pageData.isContents) {
           buildContentsItems();
-          contentsCard.classList.add('is-visible');
-        } else {
-          contentsCard.classList.remove('is-visible');
         }
+  // The contents page now shows the handwritten Contents drawing with its
+  // own image hotspots, so the text card no longer covers it.
+  contentsCard.classList.remove('is-visible');
 
         if (pageData.interactive) {
           pageData.hotspots.forEach((hs, idx) => {
@@ -2584,6 +2622,16 @@
             
             btn.addEventListener('click', (e) => {
               e.stopPropagation();
+        // Contents-page hotspots link to another page instead of spotlighting it.
+        if (typeof hs.targetPage === 'number') {
+      let destPage = hs.targetPage;
+      if (hs.siteLetter) {
+        const sitePages = getPagesForSite(hs.siteLetter);
+        if (sitePages.length) destPage = sitePages[0].idx;
+      }
+          jumpToPage(destPage, hs.siteLetter || null);
+          return;
+        }
 
               if (activeHotspotIndex === idx && frostedOverlay.classList.contains('is-active')) {
                 hideOverlay();
@@ -2592,6 +2640,27 @@
               
               activateHotspot(idx);
             });
+  // Contents-page hotspots show a small badge for each page the entry appears on.
+  if (typeof hs.targetPage === 'number') {
+    const badgePages = hs.siteLetter ? getPagesForSite(hs.siteLetter) : [{ idx: hs.targetPage }];
+    if (badgePages.length) {
+      const badgeBox = document.createElement('span');
+      badgeBox.className = 'contents-page-badges';
+      if (hs.badgeTop) badgeBox.style.top = hs.badgeTop;
+      badgePages.forEach(({ idx: pageIdx }) => {
+        const badge = document.createElement('span');
+        badge.className = 'contents-page-badge';
+        badge.textContent = `p. ${pageIdx + 1}`;
+        badge.title = `Go to page ${pageIdx + 1}`;
+        badge.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          jumpToPage(pageIdx, hs.siteLetter || null);
+        });
+        badgeBox.appendChild(badge);
+      });
+      btn.appendChild(badgeBox);
+    }
+  }
 
             interactiveLayer.appendChild(btn);
           });
