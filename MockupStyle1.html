@@ -925,28 +925,28 @@
 
     .recording-button.is-playing,
     .recording-container.dropdown-open .recording-button {
-      transform: scale(1.12);
+      transform: scale(1.06);
     }
 
     .recording-button.is-playing .handdrawn-core::after,
     .recording-container.dropdown-open .recording-button .handdrawn-core::after {
-      animation: centerDotGlow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      animation: centerDotGlow 3.2s ease-in-out infinite;
     }
 
     .recording-button.is-playing .handdrawn-core::before,
     .recording-container.dropdown-open .recording-button .handdrawn-core::before {
-      animation: innerRingGlow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      animation: innerRingGlow 3.2s ease-in-out infinite;
     }
 
     .recording-button.is-playing .handdrawn-core,
     .recording-container.dropdown-open .recording-button .handdrawn-core {
-      animation: coreRingGlow 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      animation: coreRingGlow 3.2s ease-in-out infinite;
     }
 
     .recording-button.is-playing .sound-glyph,
     .recording-container.dropdown-open .recording-button .sound-glyph {
-      fill: var(--glow-color, #00ffd0);
-      filter: drop-shadow(0 0 9px var(--glow-soft, rgba(0, 255, 204, 0.95)));
+      fill: color-mix(in srgb, var(--glow-color, #7a9a7e) 55%, #3b2415);
+      filter: drop-shadow(0 0 3px color-mix(in srgb, var(--glow-soft, rgba(122, 154, 126, 0.5)) 35%, transparent));
     }
 
     @keyframes centerDotGlow {
@@ -955,8 +955,8 @@
         box-shadow: 0 0 3px rgba(0,0,0,0.35);
       }
       15%, 30% {
-        background: var(--glow-color, #00ffd0);
-        box-shadow: 0 0 14px var(--glow-color, #00ffd0), 0 0 24px var(--glow-soft, rgba(127, 255, 212, 0.9));
+        background: color-mix(in srgb, var(--glow-color, #7a9a7e) 45%, var(--dot-color, #185042));
+        box-shadow: 0 0 5px color-mix(in srgb, var(--glow-color, #7a9a7e) 35%, transparent), 0 0 8px color-mix(in srgb, var(--glow-soft, rgba(122, 154, 126, 0.5)) 25%, transparent);
       }
       50% {
         background: var(--dot-color, #185042);
@@ -970,8 +970,8 @@
         box-shadow: none;
       }
       35%, 55% {
-        border-color: var(--glow-color, #00ffd0);
-        box-shadow: 0 0 12px var(--glow-soft, rgba(0, 255, 204, 0.85));
+        border-color: color-mix(in srgb, var(--glow-color, #7a9a7e) 45%, var(--dot-color, #185042));
+        box-shadow: 0 0 4px color-mix(in srgb, var(--glow-soft, rgba(122, 154, 126, 0.5)) 30%, transparent);
       }
       75% {
         border-color: var(--ring-inner, rgba(24, 75, 62, 0.85));
@@ -985,8 +985,8 @@
         box-shadow: none;
       }
       55%, 75% {
-        border-color: var(--glow-color, #00ffd0);
-        box-shadow: 0 0 16px var(--glow-soft, rgba(0, 255, 204, 0.9)), inset 0 0 10px var(--glow-soft, rgba(127, 255, 212, 0.55));
+        border-color: color-mix(in srgb, var(--glow-color, #7a9a7e) 45%, var(--dot-color, #185042));
+        box-shadow: 0 0 5px color-mix(in srgb, var(--glow-soft, rgba(122, 154, 126, 0.5)) 30%, transparent), inset 0 0 4px color-mix(in srgb, var(--glow-soft, rgba(122, 154, 126, 0.5)) 20%, transparent);
       }
       90% {
         border-color: var(--ring-outer, rgba(24, 75, 62, 0.92));
@@ -1081,7 +1081,7 @@
     .dropdown-item:hover,
     .dropdown-item:focus-visible {
       background: rgba(255, 255, 255, 0.15);
-      border-color: var(--glow-color, #00ffd0);
+      border-color: color-mix(in srgb, var(--glow-color, #7a9a7e) 45%, var(--dot-color, #185042));
       color: var(--glow-color, #00ffd0);
       outline: none;
     }
@@ -1342,7 +1342,342 @@
       white-space: nowrap;
       border: 0;
     }
-  </style>
+  
+        /* Clean view toggle: small hand-drawn triangle on the top banner.
+           Clicking it hides the banners and controls so only the book,
+           the sand background and this triangle remain. */
+        .banner-toggle {
+            position: fixed;
+            top: 10px;
+            right: 18px;
+            z-index: 300;
+            width: 46px;
+            height: 36px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .banner-toggle svg {
+            width: 27px;
+            height: 20px;
+            overflow: visible;
+            transition: transform 0.35s ease;
+            filter: drop-shadow(0 1px 2px rgba(43, 26, 14, 0.45));
+        }
+        .banner-toggle .banner-toggle-triangle {
+            fill: rgba(240, 226, 200, 0.94);
+            stroke: #2b1a0e;
+            stroke-width: 2.3;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+            transition: fill 0.2s ease;
+        }
+        .banner-toggle .banner-toggle-sketch {
+            fill: none;
+            stroke: rgba(43, 26, 14, 0.38);
+            stroke-width: 1.1;
+            stroke-linecap: round;
+        }
+        .banner-toggle:hover .banner-toggle-triangle,
+        .banner-toggle:focus-visible .banner-toggle-triangle {
+            fill: #fff3d9;
+        }
+        .banner-toggle:focus-visible {
+            outline: 2px dashed rgba(43, 26, 14, 0.85);
+            outline-offset: 2px;
+            border-radius: 6px;
+        }
+        /* Triangle points up while the banner is visible (click to hide),
+           and flips to point down in clean view (click to reveal). */
+        body.chrome-hidden .banner-toggle svg {
+            transform: rotate(180deg);
+        }
+        .top-panel,
+        .bottom-panel,
+        .nav-arrow {
+            transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
+        }
+        .book-stage-inner {
+            transition: width 0.35s ease, height 0.35s ease, margin 0.35s ease;
+        }
+        body.chrome-hidden .top-panel {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-100%);
+        }
+        body.chrome-hidden .bottom-panel {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(100%);
+        }
+        body.chrome-hidden .nav-arrow {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        /* Reclaim the space the banners were taking so the book grows. */
+        body.chrome-hidden .book-stage-inner {
+            width: min(97vw, calc(97vh * 1.414));
+            height: min(97vh, calc(97vw / 1.414));
+            margin-top: 0;
+            margin-bottom: 0;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .banner-toggle svg,
+            .top-panel,
+            .bottom-panel,
+            .nav-arrow,
+            .book-stage-inner {
+                transition: none;
+            }
+        }
+    
+        /* Home button in the top banner: jumps back to the Contents page.
+           It lives inside .top-panel, so it hides with the banner in
+           clean view and only the triangular toggle remains. */
+        .home-contents-btn {
+            position: absolute;
+            top: 10px;
+            left: 18px;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 7px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: #2b1a0e;
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .home-contents-btn svg {
+            width: 24px;
+            height: 23px;
+            overflow: visible;
+            filter: drop-shadow(0 1px 2px rgba(43, 26, 14, 0.45));
+        }
+        .home-contents-btn .home-contents-house {
+            fill: rgba(240, 226, 200, 0.94);
+            stroke: #2b1a0e;
+            stroke-width: 1.9;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+            transition: fill 0.2s ease;
+        }
+        .home-contents-btn .home-contents-sketch {
+            fill: none;
+            stroke: rgba(43, 26, 14, 0.38);
+            stroke-width: 1;
+            stroke-linecap: round;
+        }
+        .home-contents-btn .home-contents-label {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+        }
+        .home-contents-btn:hover .home-contents-house,
+        .home-contents-btn:focus-visible .home-contents-house {
+            fill: #fff3d9;
+        }
+        .home-contents-btn:focus-visible {
+            outline: 2px dashed rgba(43, 26, 14, 0.85);
+            outline-offset: 2px;
+            border-radius: 6px;
+        }
+    /* Audio player in the lower banner (right side); toolbar shifted slightly right. */
+    .map-toolbar { transform: translateX(64px); }
+    .audio-player {
+      position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+      display: flex; align-items: center; gap: 8px;
+      width: min(380px, 32vw); padding: 6px 12px 6px 8px;
+      border: 1.5px solid rgba(84, 48, 25, 0.55); border-radius: 999px;
+      background: rgba(246, 232, 207, 0.9); color: #4a2c17;
+      font-family: 'Noto Sans', sans-serif;
+      box-shadow: 0 2px 8px rgba(74, 44, 23, 0.18); z-index: 5;
+    }
+    .audio-player-btn {
+      flex: 0 0 auto; width: 30px; height: 30px; padding: 0;
+      border-radius: 50%; border: 1.5px solid rgba(84, 48, 25, 0.65);
+      background: rgba(255, 248, 230, 0.92); color: #5a3418;
+      font-size: 13px; line-height: 1; cursor: pointer;
+    }
+    .audio-player-btn:hover:not(:disabled) { background: #e8d3ae; }
+    .audio-player-btn:disabled { opacity: 0.45; cursor: default; }
+    .audio-player, .audio-player * { font-family: 'Noto Sans', sans-serif; }
+    .audio-player-track {
+      flex: 1 1 auto; min-width: 0; display: flex;
+      flex-direction: column; line-height: 1.05;
+    }
+    #player-track-name {
+      font-size: 18px; font-weight: 700; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    #player-state { font-size: 14px; color: #7a4a21; }
+    .audio-player-volume {
+      flex: 0 0 auto; display: flex; align-items: center;
+      gap: 5px; font-size: 16px; color: #5a3418;
+    }
+    #player-volume { width: 72px; accent-color: #7a4a21; cursor: pointer; }
+    .dropdown-item.is-playing {
+      background: rgba(122, 74, 33, 0.2); font-weight: 700;
+      box-shadow: inset 3px 0 0 #7a4a21;
+    }
+    .dropdown-item.is-selected:not(.is-playing) {
+      box-shadow: inset 3px 0 0 rgba(122, 74, 33, 0.45);
+    }
+    @media (max-width: 1400px) {
+      .map-toolbar { transform: translateX(20px); }
+      .audio-player { width: min(300px, 34vw); right: 10px; }
+      #player-volume { width: 52px; }
+    }
+    @media (max-width: 900px) {
+      .map-toolbar { transform: none; }
+      .audio-player { width: 44vw; }
+      #player-state { display: none; }
+    }
+    /* Audio player progress line and polished two-row layout. */
+    .audio-player {
+      flex-direction: column; align-items: stretch; gap: 4px;
+      width: min(430px, 34vw); padding: 7px 14px 8px 10px;
+      border-radius: 20px;
+    }
+    .audio-player-main {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+    }
+    .audio-player-progress-row {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .player-time {
+      flex: 0 0 auto; min-width: 36px; text-align: center;
+      font-size: 12px; color: #6b3f1d;
+      font-variant-numeric: tabular-nums;
+    }
+    #player-progress {
+      flex: 1 1 auto; min-width: 0; height: 16px; margin: 0;
+      accent-color: #7a4a21; cursor: pointer;
+    }
+    #player-progress:disabled { opacity: 0.45; cursor: default; }
+    #player-track-name { font-size: 15px; }
+    #player-state { font-size: 12px; }
+    .audio-player-volume { font-size: 13px; }
+    #player-volume { width: 64px; }
+    @media (max-width: 1400px) {
+      .audio-player { width: min(340px, 36vw); }
+      #player-volume { width: 48px; }
+    }
+    @media (max-width: 900px) {
+      .audio-player { width: 52vw; }
+      .player-time { min-width: 30px; font-size: 11px; }
+    }
+    /* Clean view: hide the top banner and arrows, keep the lower banner. */
+    body.chrome-hidden .bottom-panel {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+    }
+    body.chrome-hidden .book-stage-inner {
+      height: min(calc(100vh - 104px), calc(97vw / 1.414));
+      margin-top: 8px;
+      margin-bottom: 88px;
+    }
+    /* Lower banner: toolbar on the left, expanded audio bar. */
+    .bottom-panel {
+      justify-content: flex-start;
+      padding-left: 18px;
+    }
+    .map-toolbar {
+      transform: none;
+      margin-right: auto;
+    }
+    .audio-player {
+      width: min(720px, 52vw);
+      right: 24px;
+      gap: 6px;
+      padding: 8px 18px 9px 12px;
+    }
+    .audio-player-main { gap: 12px; }
+    #player-track-name { font-size: 16px; }
+    #player-state { font-size: 13px; }
+    .audio-player-volume { font-size: 14px; gap: 8px; }
+    #player-volume { width: 96px; }
+    .player-time { min-width: 42px; font-size: 13px; }
+    @media (max-width: 1400px) {
+      .audio-player { width: min(560px, 48vw); right: 16px; }
+      #player-volume { width: 72px; }
+    }
+    @media (max-width: 1100px) {
+      .bottom-panel { padding-left: 10px; }
+      .audio-player { width: min(460px, 50vw); right: 10px; }
+      #player-volume { width: 56px; }
+    }
+    @media (max-width: 900px) {
+      .bottom-panel { padding-left: 8px; }
+      .map-toolbar { transform: scale(0.88); transform-origin: left center; }
+      .audio-player { width: 46vw; right: 8px; padding: 7px 10px 8px 8px; }
+      .audio-player-main { gap: 6px; }
+      #player-track-name { font-size: 14px; }
+      #player-volume { width: 44px; }
+      .player-time { min-width: 32px; font-size: 11px; }
+    }
+    /* Thinner single-row audio bar. */
+    .audio-player {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 14px 5px 8px;
+      border-radius: 999px;
+    }
+    .audio-player-main,
+    .audio-player-progress-row { display: contents; }
+    #player-play-btn { order: 1; }
+    #player-stop-btn { order: 2; }
+    .audio-player-track {
+      order: 3;
+      flex: 0 1 250px;
+      min-width: 130px;
+      line-height: 1.1;
+    }
+    #player-elapsed { order: 4; }
+    #player-progress { order: 5; flex: 1 1 auto; min-width: 80px; }
+    #player-remaining { order: 6; }
+    .audio-player-volume { order: 7; }
+    .audio-player-btn { width: 28px; height: 28px; font-size: 12px; }
+    #player-track-name { font-size: 14px; }
+    #player-state { font-size: 11px; }
+    .player-time { min-width: 36px; font-size: 12px; }
+    .audio-player-volume { font-size: 13px; gap: 6px; }
+    #player-volume { width: 80px; }
+    @media (max-width: 1400px) {
+      .audio-player-track { flex-basis: 190px; }
+      #player-volume { width: 64px; }
+    }
+    @media (max-width: 1100px) {
+      .audio-player { gap: 7px; padding: 5px 10px 5px 7px; }
+      .audio-player-track { flex-basis: 150px; min-width: 100px; }
+      #player-volume { width: 50px; }
+    }
+    @media (max-width: 900px) {
+      .audio-player { gap: 5px; }
+      .audio-player-track { flex-basis: 110px; min-width: 80px; }
+      #player-track-name { font-size: 13px; }
+      #player-state { display: none; }
+      #player-volume { width: 40px; }
+      .player-time { min-width: 30px; font-size: 11px; }
+    }
+    /* Dropdown menus keep a constant on-screen size: counter the map magnification. */
+  .recording-dropdown-menu { transform: scale(calc(0.95 / var(--map-scale, 1))); }
+  .recording-container.dropdown-open .recording-dropdown-menu { transform: scale(calc(1 / var(--map-scale, 1))); }
+</style>
 </head>
 <body>
 
@@ -1369,8 +1704,22 @@
   <div class="corner-sand" aria-hidden="true"></div>
 
   <!-- Top Frosted Glass Header -->
-  <header class="top-panel">
-    <div class="header-left">
+      <!-- Clean view toggle: triangle on the top banner. Up = hide the top banner, down = bring them back. -->
+    <button id="bannerToggle" class="banner-toggle" type="button" aria-pressed="false" aria-label="Hide top banner" title="Hide top banner">
+        <svg viewBox="0 0 34 25" aria-hidden="true" focusable="false">
+            <path class="banner-toggle-triangle" d="M17.2 2.6 L31.4 20.8 Q32.4 22.2 30.6 22.2 L3.8 22.2 Q2.1 22.2 3.1 20.7 Z"></path>
+            <path class="banner-toggle-sketch" d="M17.4 6.2 L27.8 19.4"></path>
+        </svg>
+    </button>
+    <header class="top-panel">
+    <button id="homeContentsBtn" class="home-contents-btn" type="button" aria-label="Home - Contents page" title="Home - Contents page">
+            <svg viewBox="0 0 24 23" aria-hidden="true" focusable="false">
+                <path class="home-contents-house" d="M12.1 2.7 L21.8 10.8 Q22.5 11.4 21.6 11.4 L19.4 11.4 L19.4 19.8 Q19.4 20.4 18.8 20.4 L14.6 20.4 L14.6 14.8 L9.5 14.8 L9.5 20.4 L5.3 20.4 Q4.7 20.4 4.7 19.8 L4.7 11.4 L2.5 11.4 Q1.6 11.4 2.3 10.8 Z"></path>
+                <path class="home-contents-sketch" d="M12.2 5.6 L18.6 11"></path>
+            </svg>
+            <span class="home-contents-label">Contents</span>
+        </button>
+        <div class="header-left">
       <a class="soundmaps-brand" href="https://omnibus.mantrams.eu/" target="_blank" rel="noopener noreferrer">SoundMaps</a>
     </div>
 
@@ -1510,6 +1859,22 @@
           <span id="page-total-label">/1</span>
         </div>
       </div>
+                    <div class="audio-player" id="audio-player" aria-label="Audio player">
+            <div class="audio-player-main">
+              <button id="player-play-btn" class="audio-player-btn" type="button" aria-label="Play selected track" title="Play / pause" disabled>&#9654;</button>
+              <button id="player-stop-btn" class="audio-player-btn" type="button" aria-label="Stop playback" title="Stop" disabled>&#9632;</button>
+              <div class="audio-player-track">
+                <span id="player-track-name">No track selected</span>
+                <span id="player-state">Stopped</span>
+              </div>
+              <label class="audio-player-volume"><span>Vol</span><input id="player-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Volume"></label>
+            </div>
+            <div class="audio-player-progress-row">
+              <span id="player-elapsed" class="player-time">0:00</span>
+              <input id="player-progress" type="range" min="0" max="1000" step="1" value="0" disabled aria-label="Seek within track">
+              <span id="player-remaining" class="player-time">-0:00</span>
+            </div>
+          </div>
     </div>
 
     <span class="visually-hidden" id="recording-status" role="status" aria-live="assertive"></span>
@@ -1642,7 +2007,7 @@
       { targetPage: 2, siteLetter: 'E', left: '46%', top: '34%', badgeRow: '34.8%', width: '40%', height: '6%', title: 'E. Sri Tewani Amman Kovil - go to page 3' },
       { targetPage: 2, siteLetter: 'F', left: '46%', top: '39%', width: '40%', height: '6%', title: 'F. Ganadevi Kovil - go to page 3' },
       { targetPage: 2, siteLetter: 'G', left: '46%', top: '43%', badgeRow: '42.3%', width: '40%', height: '6%', title: 'G. Kadawara Dewalaya - go to page 3' },
-      { targetPage: 2, siteLetter: 'H', left: '46%', top: '47%', badgeRow: '47.9%', width: '40%', height: '9%', title: 'H. Pattini/Dadimunda/Saman/Suniyam Dewale - go to page 3' },
+      { targetPage: 2, siteLetter: 'H', left: '46%', top: '47%', badgeRow: '49.6%', width: '40%', height: '9%', title: 'H. Pattini/Dadimunda/Saman/Suniyam Dewale - go to page 3' },
       { targetPage: 2, siteLetter: 'I', left: '46%', top: '55%', badgeRow: '53.4%', width: '40%', height: '6%', title: 'I. Kiri Vehera - go to page 3' },
       { targetPage: 2, siteLetter: 'J', left: '46%', top: '60%', width: '40%', height: '6%', title: 'J. Mal Kada - go to page 3' },
       { targetPage: 2, siteLetter: 'K', left: '46%', top: '65%', width: '40%', height: '6%', title: 'K. Mahasen Dewalaya - go to page 3' },
@@ -1667,22 +2032,22 @@
               note: 'Sacred tree & enclosure sketch with recordings: Sādu Haňda, Stotra, Gātā Haňda.'
             },
             {
-              siteLetter: 'B',
+              siteLetter: 'H',
               left: '62%',
               top: '16%',
               width: '28%',
               height: '24%',
-              title: '2-B) Kataragama Dēwālaya (Sections 1–4)',
-              note: 'Four-part temple plan with recordings: Bera, Yātikā Haňda, Yātikā, Stotra.'
+              title: '3-H) Pattini / Dadimunda / Saman / Suniyam Dēwālaya',
+              note: 'Shrine sketch with recording: Bera, Yātikā Haňda.'
             },
             {
-              siteLetter: 'H',
+              siteLetter: 'B',
               left: '14%',
               top: '55%',
               width: '16%',
               height: '21%',
-              title: '3-H) Pattini / Dadimunda / Saman / Suniyam Dēwālaya',
-              note: 'Shrine sketch with recording: Bera, Yātikā Haňda.'
+              title: '2-B) Kataragama Dēwālaya (Sections 1–4)',
+              note: 'Four-part temple plan with recordings: Bera, Yātikā Haňda, Yātikā, Stotra.'
             },
             {
               siteLetter: 'I',
@@ -1696,26 +2061,26 @@
           ],
           recordings: [
             {
-              siteLetter: 'B',
+              siteLetter: 'H',
               type: 'dropdown',
               left: '64.50%',
               top: '38.53%',
-              label: '2-B) Kataragama Dēwālaya recordings (Dot 1)',
+              label: '3-H) Dēwālaya recordings (Dot 1)',
               tracks: [
                 {
-                  id: 'dew_2b_1',
-                  name: 'Kataragama Dewalaya Bera Handa 1 (03.08.26)',
-                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Bera-Handa-1_03.08.26.wav`
+                  id: 'dew_3h_1',
+                  name: 'PDSSD Dadimunda Yatikawa (06.08.26)',
+                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Dadimunda-Yatikawa_06.08.26.wav`
                 },
                 {
-                  id: 'dew_2b_2',
-                  name: 'Kataragama Dewalaya Bera Handa 2 (08.07.26)',
-                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Bera-Handa-2_08.07.26.wav`
+                  id: 'dew_3h_2',
+                  name: 'PDSSD Pattini Yatikawa (06.08.26)',
+                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Pattini-Yatikawa_06.08.26.wav`
                 },
                 {
-                  id: 'dew_2b_3',
-                  name: 'Kataragama Dewalaya Yatika Handa (06.08.26)',
-                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Yatika-Handa_06.08.26.wav`
+                  id: 'dew_3h_3',
+                  name: 'PDSSD Suniyam Yatikawa (06.08.26)',
+                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Suniyam-Yatikawa_06.08.26.wav`
                 }
               ]
             },
@@ -1759,26 +2124,26 @@
               ]
             },
             {
-              siteLetter: 'H',
+              siteLetter: 'B',
               type: 'dropdown',
               left: '25.29%',
               top: '60.02%',
-              label: '3-H) Dēwālaya recordings (Dot 3)',
+              label: '2-B) Kataragama Dēwālaya recordings (Dot 3)',
               tracks: [
                 {
-                  id: 'dew_3h_1',
-                  name: 'PDSSD Dadimunda Yatikawa (06.08.26)',
-                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Dadimunda-Yatikawa_06.08.26.wav`
+                  id: 'dew_2b_1',
+                  name: 'Kataragama Dewalaya Bera Handa 1 (03.08.26)',
+                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Bera-Handa-1_03.08.26.wav`
                 },
                 {
-                  id: 'dew_3h_2',
-                  name: 'PDSSD Pattini Yatikawa (06.08.26)',
-                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Pattini-Yatikawa_06.08.26.wav`
+                  id: 'dew_2b_2',
+                  name: 'Kataragama Dewalaya Bera Handa 2 (08.07.26)',
+                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Bera-Handa-2_08.07.26.wav`
                 },
                 {
-                  id: 'dew_3h_3',
-                  name: 'PDSSD Suniyam Yatikawa (06.08.26)',
-                  src: `${S2}\\3) Pattini, Däḍimuṇḍa, Saman, and Suniyam Dēvālē (Houses of the Gods Pattini, Däḍimuṇḍa, Saman, and Suniyam)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_PDSSD-Suniyam-Yatikawa_06.08.26.wav`
+                  id: 'dew_2b_3',
+                  name: 'Kataragama Dewalaya Yatika Handa (06.08.26)',
+                  src: `${S2}\\2) Kataragama Dēwālaya (House of God Kataragama)\\MANTRAMS_TF2_Peterson_Dewapriya-Soundmap_Kataragama-Dewalaya-Yatika-Handa_06.08.26.wav`
                 }
               ]
             },
@@ -1816,7 +2181,7 @@
         {
           image: "Drawings/MANTRAMS_TF2_Peterson_Anbunathan-Soundmap_1.1_23.08.26.JPG",
           alt: "Anbunathan Sound Map 1.1",
-          sites: ["A", "B", "C", "D", "E", "G"],
+          sites: ["A", "B", "C", "D", "E", "G", "H"],
           interactive: true,
           hotspots: [
             {
@@ -1843,7 +2208,7 @@
               top: '21%',
               width: '18%',
               height: '16%',
-              title: '11-B) Kataragama Mahādēwālaya (Bells – Small and Big)',
+              siteLetters: ['B', 'H'], title: '11-B) Kataragama Mahādēwālaya (Bells – Small and Big)',
               note: 'Temple bells (Ghaṇṭhāraya & Miṇi Geḍi) at Kataragama Mahādēwālaya and Pilliyar Kovil.'
             },
             {
@@ -1904,7 +2269,7 @@
               type: 'dropdown',
               left: '66.95%',
               top: '28.36%',
-              label: '11-B) Bells – Small and Big (Dot 3)',
+              siteLetters: ['B', 'H'], label: '11-B) Bells – Small and Big (Dot 3)',
               tracks: [
                 {
                   id: 'anb1_11b_1',
@@ -1977,11 +2342,6 @@
                   id: 'anb1_10a_4',
                   name: 'Kataragama Coconut Cracking (20.06.26)',
                   src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Kataragama-Coconut-Cracking_20.06.26.WAV`
-                },
-                {
-                  id: 'anb1_10a_5',
-                  name: 'Kataragama Kāvāḍi before Pūjā – Kaavadi Band Edit 1.1 #1 (20.06.26)',
-                  src: `${S3}\\10) Coconut Cracking, Arogara[Harohara], Kaavadi Band\\MANTRAMS_TF2_Peterson_Kataragama-Kāvāḍi-before-Pūjā_Anbunadhan-Soundmap-1.1-Kaavadi-Band_Edit-1.1_20.06.26_1.WAV`
                 },
                 {
                   id: 'anb1_10a_6',
@@ -2166,7 +2526,7 @@
         {
           image: "Drawings/MANTRAMS_TF2_Peterson_Anbunathan-Soundmap_1.2_23.08.26.JPG",
           alt: "Anbunathan Sound Map 1.2",
-          sites: ["C"],
+          sites: [],
           interactive: true,
           hotspots: [
             {
@@ -2183,7 +2543,7 @@
               top: '18%',
               width: '34%',
               height: '34%',
-              title: '2.9-C) Bodhiya also a Vihara (Bodhi Tree, Stupa, Viharaya)',
+              title: '2.9) Bodhiya also a Vihara (Bodhi Tree, Stupa, Viharaya)',
               note: 'Bodhiya also a Vihara (Bodhi Tree, Stupa, Viharaya) alongside shrine/kovil markers.'
             }
           ],
@@ -2191,7 +2551,7 @@
             { type: 'dropdown', left: '24%', top: '28%', label: '1.1) River Flowing Down / People Bathing', tracks: [{ id: 'anb2_11', name: '1.1) River Flowing Down / People Bathing', src: null }] },
             { type: 'dropdown', left: '36%', top: '42%', label: '1.3) Devotees Making Pongal Rice / Sounds of Preparation', tracks: [{ id: 'anb2_13', name: '1.3) Devotees Making Pongal Rice / Sounds of Preparation', src: null }] },
             { type: 'dropdown', left: '28%', top: '58%', label: '1.6) Vendors Selling Flowers, Pooja Banda, Lamps, Coconuts', tracks: [{ id: 'anb2_16', name: '1.6) Vendors Selling Flowers, Pooja Banda, Lamps, Coconuts', src: null }] },
-            { siteLetter: 'C', type: 'dropdown', left: '70%', top: '36%', label: '2.9) Bodhiya also a Vihara', tracks: [{ id: 'anb2_29', name: '2.9) Bodhiya also a Vihara', src: null }] },
+            { siteLetter: null, type: 'dropdown', left: '70%', top: '36%', label: '2.9) Bodhiya also a Vihara', tracks: [{ id: 'anb2_29', name: '2.9) Bodhiya also a Vihara', src: null }] },
             { type: 'dropdown', left: '64%', top: '62%', label: '1.5) Bell Ringing / Pooja / Coconuts / Fish', tracks: [{ id: 'anb2_15', name: '1.5) Bell Ringing / Pooja / Coconuts / Fish', src: null }] }
           ]
         },
@@ -2240,8 +2600,275 @@
       const siteCycleCursor = {};
 
       let currentAudio = null;
-      let activePlayingBtn = null;
+    let activePlayingBtn = null;
+    let selectedTrack = null;
+    let selectedTrackBtn = null;
+    let playerState = "stopped"; // "playing" | "paused" | "stopped"
+    let playerVolume = 1;
+    let playRequestId = 0;
+    const playerPlayBtn = document.getElementById("player-play-btn");
+    const playerStopBtn = document.getElementById("player-stop-btn");
+    const playerTrackName = document.getElementById("player-track-name");
+    const playerStateEl = document.getElementById("player-state");
+    const playerVolumeInput = document.getElementById("player-volume");
+    const playerProgress = document.getElementById("player-progress");
+    const playerElapsed = document.getElementById("player-elapsed");
+    const playerRemaining = document.getElementById("player-remaining");
+    let selectedDuration = NaN;
+    let isSeeking = false;
+    let progressTimer = null;
 
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return "--:--";
+      const total = Math.floor(seconds);
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      const secsText = String(secs).padStart(2, "0");
+      if (hours > 0) return hours + ":" + String(minutes).padStart(2, "0") + ":" + secsText;
+      return minutes + ":" + secsText;
+    }
+
+    function updateProgressUI() {
+      const duration = currentAudio && Number.isFinite(currentAudio.duration) ? currentAudio.duration : selectedDuration;
+      const hasDuration = Number.isFinite(duration) && duration > 0;
+      const current = currentAudio ? currentAudio.currentTime : 0;
+      if (playerProgress) {
+        playerProgress.disabled = !currentAudio || !hasDuration;
+        if (!isSeeking) playerProgress.value = hasDuration ? Math.round((current / duration) * 1000) : 0;
+      }
+      if (playerElapsed) playerElapsed.textContent = selectedTrack ? formatTime(current) : "0:00";
+      if (playerRemaining) {
+        playerRemaining.textContent = hasDuration ? "-" + formatTime(Math.max(0, duration - current)) : (selectedTrack ? "--:--" : "-0:00");
+        playerRemaining.title = hasDuration ? "Total: " + formatTime(duration) : "";
+      }
+      if (playerState === "playing" && !progressTimer) {
+        progressTimer = setInterval(updateProgressUI, 250);
+      } else if (playerState !== "playing" && progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+    }
+
+
+
+    function trackKey(track) {
+      return track ? (track.src || track.name || "") : "";
+    }
+
+    function updatePlayerUI() {
+      const hasTrack = !!selectedTrack;
+      if (playerTrackName) {
+        playerTrackName.textContent = hasTrack ? selectedTrack.name : "No track selected";
+        playerTrackName.title = hasTrack ? selectedTrack.name : "";
+      }
+      if (playerStateEl) {
+        playerStateEl.textContent = playerState === "playing" ? "Playing" : playerState === "paused" ? "Paused" : "Stopped";
+      }
+      if (playerPlayBtn) {
+        playerPlayBtn.disabled = !hasTrack;
+        playerPlayBtn.textContent = playerState === "playing" ? "\u275A\u275A" : "\u25B6";
+        playerPlayBtn.setAttribute("aria-label", playerState === "playing" ? "Pause current track" : "Play selected track");
+      }
+      if (playerStopBtn) playerStopBtn.disabled = !hasTrack && !currentAudio;
+      if (playerVolumeInput && Number(playerVolumeInput.value) !== Math.round(playerVolume * 100)) {
+        playerVolumeInput.value = Math.round(playerVolume * 100);
+      }
+      document.querySelectorAll(".dropdown-item[data-track-key]").forEach(item => {
+        const isCurrent = hasTrack && item.dataset.trackKey === trackKey(selectedTrack);
+        item.classList.toggle("is-playing", isCurrent && playerState === "playing");
+        item.classList.toggle("is-selected", isCurrent);
+      });
+      updateProgressUI();
+    }
+
+    function clearPlayingButton() {
+      if (activePlayingBtn) {
+        activePlayingBtn.classList.remove("is-playing");
+        activePlayingBtn.setAttribute("aria-pressed", "false");
+        activePlayingBtn = null;
+      }
+    }
+
+    function markPlayingButton(btn) {
+      clearPlayingButton();
+      if (btn) {
+        activePlayingBtn = btn;
+        btn.classList.add("is-playing");
+        btn.setAttribute("aria-pressed", "true");
+      }
+    }
+
+    function stopCurrentAudio(options = {}) {
+      playRequestId++;
+      if (currentAudio) {
+        currentAudio.pause();
+        try { currentAudio.currentTime = 0; } catch (e) { /* ignore */ }
+        currentAudio = null;
+      }
+      clearPlayingButton();
+      playerState = "stopped";
+      if (options.clearSelection) {
+        selectedTrack = null;
+        selectedTrackBtn = null;
+        selectedDuration = NaN;
+      }
+      if (recordingStatus) {
+        recordingStatus.textContent = selectedTrack ? `Stopped: ${selectedTrack.name}` : "Playback stopped.";
+      }
+      updatePlayerUI();
+    }
+
+    function pauseCurrentAudio() {
+      if (!currentAudio) return;
+      playRequestId++;
+      currentAudio.pause();
+      clearPlayingButton();
+      playerState = "paused";
+      if (recordingStatus && selectedTrack) recordingStatus.textContent = `Paused: ${selectedTrack.name}`;
+      updatePlayerUI();
+    }
+
+    function handlePlayPromise(audio, requestId, track) {
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(err => {
+          // A newer click, pause or stop superseded this request: ignore it.
+          if (requestId !== playRequestId || currentAudio !== audio) return;
+          console.warn("Audio playback failed:", err);
+          currentAudio = null;
+          clearPlayingButton();
+          playerState = "stopped";
+          if (recordingStatus) recordingStatus.textContent = `Could not play: ${track.name}`;
+          updatePlayerUI();
+        });
+      }
+    }
+
+    function startTrack(btn, track) {
+      if (!track || !track.src) {
+        stopCurrentAudio();
+        if (recordingStatus) recordingStatus.textContent = "No audio file available for this track.";
+        return;
+      }
+      const requestId = ++playRequestId;
+      if (currentAudio) {
+        currentAudio.pause();
+        try { currentAudio.currentTime = 0; } catch (e) { /* ignore */ }
+        currentAudio = null;
+      }
+      clearPlayingButton();
+      selectedTrack = track;
+      selectedTrackBtn = btn || null;
+      selectedDuration = NaN;
+      const audio = new Audio(track.src);
+      audio.volume = playerVolume;
+      currentAudio = audio;
+      playerState = "playing";
+      markPlayingButton(btn);
+      if (recordingStatus) recordingStatus.textContent = `Playing: ${track.name}`;
+      updatePlayerUI();
+      audio.addEventListener("ended", () => {
+        if (currentAudio !== audio) return;
+        if (Number.isFinite(audio.duration)) selectedDuration = audio.duration;
+        clearPlayingButton();
+        playerState = "stopped";
+        if (recordingStatus) recordingStatus.textContent = `Finished: ${track.name}`;
+        updatePlayerUI();
+      });
+      audio.addEventListener("error", () => {
+        if (currentAudio !== audio) return;
+        currentAudio = null;
+        clearPlayingButton();
+        playerState = "stopped";
+        if (recordingStatus) recordingStatus.textContent = `Could not load: ${track.name}`;
+        updatePlayerUI();
+      });
+            ["loadedmetadata", "durationchange", "timeupdate", "seeked"].forEach(eventName => {
+        audio.addEventListener(eventName, () => {
+          if (currentAudio !== audio) return;
+          if (Number.isFinite(audio.duration)) selectedDuration = audio.duration;
+          updateProgressUI();
+        });
+      });
+      handlePlayPromise(audio, requestId, track);
+    }
+
+    function resumeCurrentAudio() {
+      if (!currentAudio || !selectedTrack) {
+        if (selectedTrack) startTrack(selectedTrackBtn, selectedTrack);
+        return;
+      }
+      const audio = currentAudio;
+      const track = selectedTrack;
+      const requestId = ++playRequestId;
+      audio.volume = playerVolume;
+      playerState = "playing";
+      markPlayingButton(selectedTrackBtn);
+      if (recordingStatus) recordingStatus.textContent = `Playing: ${track.name}`;
+      updatePlayerUI();
+      handlePlayPromise(audio, requestId, track);
+    }
+
+    function playTrack(btn, track) {
+      // Identity is the track (and its dot), not just the dot button: every
+      // track in one dot list shares the same button, so comparing only
+      // the button made a different track look like a toggle-stop.
+      const isSameTrack = !!selectedTrack && !!track
+        && trackKey(selectedTrack) === trackKey(track)
+        && (!btn || !selectedTrackBtn || btn === selectedTrackBtn);
+      if (isSameTrack && playerState === "playing" && currentAudio) {
+        pauseCurrentAudio();
+        return;
+      }
+      if (isSameTrack && playerState === "paused" && currentAudio) {
+        resumeCurrentAudio();
+        return;
+      }
+      // Any different track: always stop the old one AND start the new one.
+      startTrack(btn, track);
+    }
+
+    if (playerPlayBtn) {
+      playerPlayBtn.addEventListener("click", () => {
+        if (playerState === "playing") pauseCurrentAudio();
+        else if (playerState === "paused") resumeCurrentAudio();
+        else if (selectedTrack) startTrack(selectedTrackBtn, selectedTrack);
+      });
+    }
+    if (playerStopBtn) {
+      playerStopBtn.addEventListener("click", () => stopCurrentAudio());
+    }
+    if (playerVolumeInput) {
+      playerVolumeInput.addEventListener("input", () => {
+        playerVolume = Math.min(1, Math.max(0, Number(playerVolumeInput.value) / 100));
+        if (currentAudio) currentAudio.volume = playerVolume;
+      });
+    }
+    if (playerProgress) {
+      playerProgress.addEventListener("input", () => {
+        isSeeking = true;
+        const duration = currentAudio && Number.isFinite(currentAudio.duration) ? currentAudio.duration : selectedDuration;
+        if (Number.isFinite(duration) && duration > 0) {
+          const preview = (Number(playerProgress.value) / 1000) * duration;
+          if (playerElapsed) playerElapsed.textContent = formatTime(preview);
+          if (playerRemaining) playerRemaining.textContent = "-" + formatTime(Math.max(0, duration - preview));
+        }
+      });
+      playerProgress.addEventListener("change", () => {
+        const duration = currentAudio && Number.isFinite(currentAudio.duration) ? currentAudio.duration : selectedDuration;
+        if (currentAudio && Number.isFinite(duration) && duration > 0) {
+          currentAudio.currentTime = (Number(playerProgress.value) / 1000) * duration;
+          if (playerState === "stopped" && currentAudio.currentTime < duration - 0.25) playerState = "paused";
+        }
+        isSeeking = false;
+        updatePlayerUI();
+      });
+    }
+
+    updatePlayerUI();
+
+    
       pageInputField.max = String(bookPagesData.length);
       pageTotalLabel.textContent = `/${bookPagesData.length}`;
 
@@ -2270,7 +2897,7 @@
 
           matchingPages.forEach(({ page, idx }) => {
             const hsIdx = Array.isArray(page.hotspots)
-              ? page.hotspots.findIndex(hs => hs.siteLetter === letter)
+              ? page.hotspots.findIndex(hs => hs.siteLetter === letter || (Array.isArray(hs.siteLetters) && hs.siteLetters.includes(letter)))
               : -1;
             entries.push({
               type: 'Site',
@@ -2376,71 +3003,7 @@
         }
       }
 
-      function stopCurrentAudio() {
-        if (currentAudio) {
-          currentAudio.pause();
-          currentAudio.currentTime = 0;
-          currentAudio = null;
-        }
-        if (activePlayingBtn) {
-          activePlayingBtn.classList.remove('is-playing');
-          activePlayingBtn.setAttribute('aria-pressed', 'false');
-          activePlayingBtn = null;
-        }
-      }
-
-      function playTrack(btn, track) {
-        if (!track) return;
-
-        if (activePlayingBtn === btn && currentAudio) {
-          stopCurrentAudio();
-          recordingStatus.textContent = `Stopped ${track.name}`;
-          return;
-        }
-
-        stopCurrentAudio();
-
-        if (!track.src) {
-          recordingStatus.textContent = `No audio file assigned for ${track.name}`;
-          return;
-        }
-
-        const audioUrl = resolveAudioUrl(track.src);
-        const audio = new Audio(audioUrl);
-        audio.preload = 'auto';
-        currentAudio = audio;
-        activePlayingBtn = btn;
-        btn.classList.add('is-playing');
-        btn.setAttribute('aria-pressed', 'true');
-        void btn.offsetWidth;
-        recordingStatus.textContent = `Playing ${track.name}`;
-
-        audio.addEventListener('ended', () => {
-          if (currentAudio === audio) {
-            stopCurrentAudio();
-            recordingStatus.textContent = `Finished ${track.name}`;
-          }
-        });
-
-        audio.addEventListener('error', () => {
-          const errCode = audio.error ? audio.error.code : 'unknown';
-          console.error('Audio load error (code ' + errCode + '):', track.src, '->', audioUrl);
-          recordingStatus.textContent = `Audio error ${errCode}: ${track.name}`;
-          if (currentAudio === audio) {
-            stopCurrentAudio();
-          }
-        });
-
-        audio.play().catch((err) => {
-          console.error('Audio play rejected:', err, track.src, '->', audioUrl);
-          recordingStatus.textContent = `Unable to play audio: ${track.name}`;
-          if (currentAudio === audio) {
-            stopCurrentAudio();
-          }
-        });
-      }
-
-      function syncStageAspectRatio() {
+function syncStageAspectRatio() {
         if (bookImg.naturalWidth && bookImg.naturalHeight) {
           const ratio = bookImg.naturalWidth / bookImg.naturalHeight;
           const containerW = bookContainer.clientWidth;
@@ -2454,6 +3017,7 @@
       function updateMapTransform(smooth = false) {
         surface.style.transition = smooth ? 'transform 0.3s ease' : 'none';
         surface.style.transform = `translate3d(${mapX}px, ${mapY}px, 0) scale(${mapScale})`;
+      document.documentElement.style.setProperty("--map-scale", mapScale * (bookPagesContainer.style.transform.includes("1.55") ? 1.55 : 1));
         if (document.activeElement !== zoomInputField) zoomInputField.value = Math.round(mapScale * 100);
       }
 
@@ -2468,6 +3032,7 @@
 
         bookPagesContainer.style.transformOrigin = 'center center';
         bookPagesContainer.style.transform = 'scale(1)';
+      document.documentElement.style.setProperty("--map-scale", mapScale);
       }
 
       function activateHotspot(idx) {
@@ -2500,12 +3065,13 @@
 
         bookPagesContainer.style.transformOrigin = `${lPct}% ${tPct}%`;
         bookPagesContainer.style.transform = 'scale(1.55)';
+      document.documentElement.style.setProperty("--map-scale", mapScale * 1.55);
       }
 
       function focusHotspotBySiteLetter(letter) {
         const pageData = bookPagesData[currentPageIndex];
         if (!pageData || !Array.isArray(pageData.hotspots)) return;
-        const matchIdx = pageData.hotspots.findIndex(hs => hs.siteLetter === letter);
+        const matchIdx = pageData.hotspots.findIndex(hs => hs.siteLetter === letter || (Array.isArray(hs.siteLetters) && hs.siteLetters.includes(letter)));
         if (matchIdx !== -1) {
           activateHotspot(matchIdx);
         }
@@ -2623,7 +3189,7 @@
 
         interactiveLayer.innerHTML = '';
         hideOverlay();
-        stopCurrentAudio();
+        stopCurrentAudio({ clearSelection: true });
 
         if (pageData.isContents) {
           buildContentsItems();
@@ -2724,7 +3290,7 @@
               ? rec.tracks
               : [{ id: rec.id || '1', name: rec.label || 'Recording', src: rec.src || null }];
 
-            const matchingSitePages = rec.siteLetter ? getPagesForSite(rec.siteLetter) : [];
+            const matchingSitePages = rec.siteLetter ? getPagesForSite(rec.siteLetter).filter(({ idx }) => idx !== currentPageIndex) : [];
 
             const dropdownMenu = document.createElement('div');
             dropdownMenu.className = 'recording-dropdown-menu';
@@ -2733,6 +3299,7 @@
               const item = document.createElement('button');
               item.type = 'button';
               item.className = 'dropdown-item' + (!track.src ? ' is-missing' : '');
+          item.dataset.trackKey = track.src || track.name || '';
               item.textContent = `${tIdx + 1}. ${track.name}`;
               if (track.src) item.title = track.src;
               item.addEventListener('click', (e) => {
@@ -2741,6 +3308,7 @@
                 playTrack(mainBtn, track);
               });
               dropdownMenu.appendChild(item);
+          updatePlayerUI();
             });
 
             if (rec.siteLetter && matchingSitePages.length > 0) {
@@ -2749,7 +3317,7 @@
 
               const siteLabel = document.createElement('div');
               siteLabel.className = 'dropdown-site-pages-label';
-              siteLabel.textContent = `This site (${standardisedSiteLabels[rec.siteLetter] || `Site ${rec.siteLetter}`}) can be found in these pages:`;
+              siteLabel.textContent = `This site (${standardisedSiteLabels[rec.siteLetter] || `Site ${rec.siteLetter}`}) also appears on these pages:`;
               sitePagesBox.appendChild(siteLabel);
 
               const pagesList = document.createElement('div');
@@ -2955,7 +3523,7 @@
         const direction = newIndex > currentPageIndex ? 1 : -1;
         isTurning = true;
         closeAllMultiMenus();
-        stopCurrentAudio();
+        stopCurrentAudio({ clearSelection: true });
         
         const outClass = direction > 0 ? 'slide-out-left' : 'slide-out-right';
         const inClass = direction > 0 ? 'slide-in-from-right' : 'slide-in-from-left';
@@ -3019,6 +3587,17 @@
 
       prevBtn.addEventListener('click', (e) => { e.stopPropagation(); turnPage(-1); });
       nextBtn.addEventListener('click', (e) => { e.stopPropagation(); turnPage(1); });
+            // Home button in the top banner: always jump back to the
+            // Contents page (page 2, index 1) using the existing
+            // navigation, so audio, menus and the page counter update
+            // exactly as with any other page change.
+            const homeContentsBtn = document.getElementById("homeContentsBtn");
+            if (homeContentsBtn) {
+                homeContentsBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    jumpToPage(1);
+                });
+            }
 
       const zoomInputField = document.getElementById('zoom-input-field');
       const panToggleBtn = document.getElementById('pan-toggle-btn');
@@ -3076,6 +3655,20 @@
         surface.classList.remove('is-dragging');
       });
     });
-  </script>
+  
+        // Clean view toggle (triangular button on the top banner):
+        // hides the top banner, bottom toolbar and side arrows so only
+        // the book, the background and the triangle remain; clicking
+        // the triangle again restores everything exactly as it was.
+        const bannerToggle = document.getElementById("bannerToggle");
+        if (bannerToggle) {
+            bannerToggle.addEventListener("click", () => {
+                const hidden = document.body.classList.toggle("chrome-hidden");
+                bannerToggle.setAttribute("aria-pressed", String(hidden));
+                bannerToggle.setAttribute("aria-label", hidden ? "Show top banner" : "Hide top banner");
+                bannerToggle.title = hidden ? "Show top banner" : "Hide top banner";
+            });
+        }
+</script>
 </body>
 </html>
