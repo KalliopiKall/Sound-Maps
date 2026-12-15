@@ -366,8 +366,8 @@
     ------------------------------------------------------- */
     .page-frosted-overlay {
       position: absolute;
-      inset: 0;
-      background: rgba(35, 30, 25, 0.55);
+      inset: 0; border-radius: inherit;
+      background: rgba(35, 30, 25, var(--spot-dim, 0.55));
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease;
@@ -438,8 +438,8 @@
     .page-frosted-overlay.has-cutout {
       background: radial-gradient(
         circle at var(--cutout-x, 50%) var(--cutout-y, 50%),
-        transparent var(--cutout-r, 140px),
-        rgba(35, 30, 25, 0.55) calc(var(--cutout-r, 140px) + 12px)
+        transparent var(--cutout-r, 170px),
+        rgba(35, 30, 25, var(--spot-dim, 0.55)) calc(var(--cutout-r, 170px) + var(--cutout-feather, 12px))
       );
     }
 
@@ -1206,6 +1206,27 @@
     /* ----------------------------------------------------
        6. BOTTOM FROSTED GLASS PANEL
     ------------------------------------------------------- */
+    .spotlight-controls-btn { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(70,52,32,0.28); background: rgba(255,252,245,0.72); color: #3a2d1e; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .spotlight-controls-btn:hover, .spotlight-controls-btn[aria-expanded="true"] { background: rgba(255,248,232,0.95); }
+    .spotlight-controls { position: fixed; left: 14px; bottom: 92px; z-index: 9999; width: min(270px, calc(100vw - 28px)); padding: 12px 14px 10px; border-radius: 14px; border: 1px solid rgba(70,52,32,0.25); background: rgba(38,31,24,0.94); color: #f7efe2; box-shadow: 0 14px 34px rgba(0,0,0,0.35); display: none; }
+    .spotlight-controls.is-open { display: block; }
+    .spotlight-controls h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .spotlight-controls label { display: grid; grid-template-columns: 58px 1fr 44px; align-items: center; gap: 8px; font-size: 13px; margin: 7px 0; }
+    .spotlight-controls output { text-align: right; font-variant-numeric: tabular-nums; opacity: 0.9; }
+    .spotlight-controls input[type="range"] { width: 100%; accent-color: #d9a441; }
+     @media (max-width: 760px) { .spotlight-controls-btn { padding: 0 9px; font-size: 12px; } }
+    .player-track-scroll { display: inline-block; width: max-content; max-width: none; white-space: nowrap; will-change: transform; }
+    #player-track-name.is-scrolling { text-overflow: clip; }
+    #player-track-name.is-scrolling .player-track-scroll { animation: playerTrackMarquee var(--marquee-duration, 12s) linear infinite; }
+    @keyframes playerTrackMarquee { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--marquee-shift, 0px)); } }
+    @media (max-width: 1100px) { .bottom-panel { flex-wrap: wrap; row-gap: 8px; } .spotlight-drag-handle { bottom: 128px !important; } .spotlight-controls { bottom: 128px; max-height: 64vh; overflow-y: auto; } } @media (max-width: 700px) { .spotlight-text-card { width: min(300px, 88vw); max-height: 56%; } .dropdown-container { width: min(340px, 88vw) !important; } .bottom-panel { padding: 8px; } .spotlight-drag-handle { bottom: 152px !important; left: 10px !important; } .spotlight-controls { bottom: 152px; left: 10px; max-height: 58vh; } } @media (max-height: 600px) { .spotlight-controls { max-height: 62vh; overflow-y: auto; } .spotlight-text-card { max-height: 64%; } .dropdown-container { max-height: 52vh; } } @media (prefers-reduced-motion: reduce) { #player-track-name.is-scrolling .player-track-scroll { animation: none; } }
+    .spotlight-drag-handle { position: absolute; z-index: 45; width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,248,232,0.95); background: rgba(38,31,24,0.82); color: #fff8e8; display: none; align-items: center; justify-content: center; cursor: grab; touch-action: none; user-select: none; transform: translate(-50%, -50%); box-shadow: 0 4px 14px rgba(0,0,0,0.35); font-size: 17px; line-height: 1; }
+    .spotlight-drag-handle.is-visible { display: flex; }
+    .spotlight-drag-handle:active { cursor: grabbing; }
+    .spotlight-controls .spotlight-reset-row { display: flex; gap: 8px; margin-top: 10px; }
+    .spotlight-controls .spotlight-reset-row button { flex: 1; padding: 6px 8px; border-radius: 999px; border: 1px solid rgba(255,248,232,0.45); background: rgba(255,248,232,0.14); color: #f7efe2; font: inherit; font-size: 12px; cursor: pointer; }
+    .spotlight-controls .spotlight-reset-row button:hover { background: rgba(255,248,232,0.28); }
+    .spotlight-controls input[type="range"]:disabled { opacity: 0.45; }
     .bottom-panel {
       position: fixed;
       bottom: 0;
@@ -1417,6 +1438,7 @@
             pointer-events: none;
             transform: translateY(100%);
         }
+    body.chrome-hidden .nav-arrow { opacity: 1; visibility: visible; pointer-events: auto; z-index: 40; }
         body.chrome-hidden .nav-arrow {
             opacity: 0;
             visibility: hidden;
@@ -1585,6 +1607,7 @@
       pointer-events: auto;
       transform: none;
     }
+    body.chrome-hidden .nav-arrow { opacity: 1; visibility: visible; pointer-events: auto; z-index: 40; }
     body.chrome-hidden .book-stage-inner {
       height: min(calc(100vh - 104px), calc(97vw / 1.414));
       margin-top: 8px;
@@ -1677,7 +1700,7 @@
     /* Dropdown menus keep a constant on-screen size: counter the map magnification. */
   .recording-dropdown-menu { transform: scale(calc(0.95 / var(--map-scale, 1))); }
   .recording-container.dropdown-open .recording-dropdown-menu { transform: scale(calc(1 / var(--map-scale, 1))); }
-</style>
+.spotlight-drag-handle{width:auto;padding:0 14px;border-radius:999px;font-size:12px;white-space:nowrap;cursor:grab}.spotlight-hint{position:absolute;z-index:46;transform:translate(-50%,0);background:rgba(35,30,25,.9);color:#f5ead6;padding:7px 14px;border-radius:999px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .4s;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}.spotlight-hint.is-visible{opacity:1}.spotlight-nudge{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0 2px}.spotlight-nudge span{font-size:12px;margin-right:2px}.spotlight-nudge button{background:rgba(245,234,214,.12);color:#f5ead6;border:1px solid rgba(245,234,214,.35);border-radius:999px;padding:4px 9px;font-size:12px;cursor:pointer}.spotlight-nudge button:hover{background:rgba(245,234,214,.25)}body.spotlight-dragging,body.spotlight-dragging *{cursor:grabbing !important}.contents-page-badges{pointer-events:none}.contents-page-badge{pointer-events:auto}.spotlight-drag-handle{position:fixed !important;left:16px !important;top:auto !important;bottom:80px !important;transform:none !important;z-index:60 !important}</style>
 </head>
 <body>
 
@@ -1823,6 +1846,7 @@
             <h3 class="spotlight-card-title" id="spotlight-card-title"></h3>
             <p class="spotlight-card-body" id="spotlight-card-body"></p>
           </aside>
+          <div class="spotlight-drag-handle" id="spotlightDragHandle" role="button" aria-label="Drag to move spotlight" title="Drag to move spotlight">Drag to move</div>
         </div>
 
       </div>
@@ -1853,7 +1877,7 @@
 
         <span class="toolbar-divider" aria-hidden="true"></span>
 
-        <div class="page-counter-group">
+        <button type="button" class="spotlight-controls-btn" id="spotlightControlsBtn" aria-expanded="false" aria-controls="spotlightControls">Spotlight</button><div class="spotlight-controls" id="spotlightControls" role="group" aria-label="Spotlight settings"><h3>Spotlight</h3><label>Radius <input type="range" id="spotRadius" min="12" max="40" step="1" value="24"> <output id="spotRadiusOut">24vmin</output></label><label>Zoom <input type="range" id="spotZoom" min="1" max="2.2" step="0.05" value="1.55"> <output id="spotZoomOut">1.55x</output></label><label>Dim <input type="range" id="spotDim" min="20" max="80" step="1" value="55"> <output id="spotDimOut">55%</output></label><label>Left-right <input type="range" id="spotPosX" min="-80" max="80" step="0.5" value="0"> <output id="spotPosXOut">0</output></label><label>Up-down <input type="range" id="spotPosY" min="-80" max="80" step="0.5" value="0"> <output id="spotPosYOut">0</output></label><div class="spotlight-nudge"><span>Move:</span><button type="button" data-spot-nudge="-0.5,0">Left</button><button type="button" data-spot-nudge="0.5,0">Right</button><button type="button" data-spot-nudge="0,-0.5">Up</button><button type="button" data-spot-nudge="0,0.5">Down</button><button type="button" id="spotCentre">Centre</button></div><div class="spotlight-reset-row"><button type="button" id="spotResetPos">Reset position</button><button type="button" id="spotResetAll">Reset all</button></div></div><div class="page-counter-group">
           <label for="page-input-field">page:</label>
           <input type="number" class="page-input" id="page-input-field" value="1" min="1" step="1" aria-label="Current page number, type to jump" />
           <span id="page-total-label">/1</span>
@@ -1972,7 +1996,7 @@
         if (lowerNormalized.startsWith(lowerRoot)) {
           return encodeURI(normalized.slice(lowerRoot.length));
         }
-        if (/^[a-zA-Z]:\//.test(normalized)) {
+        if (/^[a-zA-Z]:\/\//.test(normalized)) {
           return 'file:///' + encodeURI(normalized);
         }
         return encodeURI(normalized);
@@ -2208,7 +2232,7 @@
               top: '21%',
               width: '18%',
               height: '16%',
-              siteLetters: ['B', 'H'], title: '11-B) Kataragama Mahādēwālaya (Bells – Small and Big)',
+              focusBySite: { B: { x: 66.95, y: 28.36 }, H: { x: 66.95, y: 28.36, radiusFactor: 0.72 } }, siteLetters: ['B', 'H'], title: '11-B) Kataragama Mahādēwālaya (Bells – Small and Big)',
               note: 'Temple bells (Ghaṇṭhāraya & Miṇi Geḍi) at Kataragama Mahādēwālaya and Pilliyar Kovil.'
             },
             {
@@ -2596,6 +2620,16 @@
       let currentPageIndex = 0;
       let isTurning = false;
       let activeHotspotIndex = null;
+    let activeSpotlight = null;
+    const SPOTLIGHT_DEFAULTS = { radiusVmin: 24, zoom: 1.55, dim: 0.55 };
+    const spotlightSettings = (() => { try { const saved = JSON.parse(localStorage.getItem("soundMapsSpotlight") || "{}"); return { radiusVmin: Math.min(40, Math.max(12, Number(saved.radiusVmin) || SPOTLIGHT_DEFAULTS.radiusVmin)), zoom: Math.min(2.2, Math.max(1, Number(saved.zoom) || SPOTLIGHT_DEFAULTS.zoom)), dim: Math.min(0.8, Math.max(0.2, Number(saved.dim) || SPOTLIGHT_DEFAULTS.dim)) }; } catch (e) { return { radiusVmin: SPOTLIGHT_DEFAULTS.radiusVmin, zoom: SPOTLIGHT_DEFAULTS.zoom, dim: SPOTLIGHT_DEFAULTS.dim }; } })();
+    function saveSpotlightSettings() { try { localStorage.setItem("soundMapsSpotlight", JSON.stringify(spotlightSettings)); } catch (e) {} }
+    const spotlightPositions = (() => { try { return JSON.parse(localStorage.getItem("soundMapsSpotlightPositions") || "{}") || {}; } catch (e) { return {}; } })();
+    function saveSpotlightPositions() { try { localStorage.setItem("soundMapsSpotlightPositions", JSON.stringify(spotlightPositions)); } catch (e) {} }
+    function spotlightPositionKey(pageIndex, idx, letter) { return pageIndex + ":" + idx + ":" + (letter || ""); }
+    function getSpotlightOffset(key) { const o = spotlightPositions[key] || {}; return { dx: Math.min(80, Math.max(-80, Number(o.dx) || 0)), dy: Math.min(80, Math.max(-80, Number(o.dy) || 0)) }; }
+    function setSpotlightOffset(key, offset, save) { const dx = Math.min(80, Math.max(-80, offset.dx)); const dy = Math.min(80, Math.max(-80, offset.dy)); if (dx === 0 && dy === 0) delete spotlightPositions[key]; else spotlightPositions[key] = { dx: dx, dy: dy }; if (save !== false) saveSpotlightPositions(); return { dx: dx, dy: dy }; }
+    let spotlightHintTimer = null; function showSpotlightHint(x, y, radius, stageH) { try { if (localStorage.getItem('soundMapsSpotlightHintSeen')) return; } catch (err) {} const handle = document.getElementById('spotlightDragHandle'); if (!handle || !handle.parentElement) return; let hint = document.getElementById('spotlightHint'); if (!hint) { hint = document.createElement('div'); hint.id = 'spotlightHint'; hint.className = 'spotlight-hint'; hint.textContent = 'Drag inside the circle to move the spotlight'; handle.parentElement.appendChild(hint); } hint.style.left = x + 'px'; hint.style.top = Math.min(stageH - 42, y + radius + 14) + 'px'; hint.classList.add('is-visible'); clearTimeout(spotlightHintTimer); spotlightHintTimer = setTimeout(() => hint.classList.remove('is-visible'), 4000); } function syncSpotlightPositionControls() { const x = document.getElementById("spotPosX"); const y = document.getElementById("spotPosY"); if (!x || !y) return; const offset = activeSpotlight ? activeSpotlight.offset : { dx: 0, dy: 0 }; x.value = offset.dx; y.value = offset.dy; x.disabled = !activeSpotlight; y.disabled = !activeSpotlight; const xo = document.getElementById("spotPosXOut"); const yo = document.getElementById("spotPosYOut"); if (xo) xo.textContent = Math.round(offset.dx * 10) / 10; if (yo) yo.textContent = Math.round(offset.dy * 10) / 10; const rp = document.getElementById("spotResetPos"); if (rp) rp.disabled = !activeSpotlight; }
       let mapScale = 1, mapX = 0, mapY = 0, isDragging = false, startX = 0, startY = 0, panEnabled = true;
       const siteCycleCursor = {};
 
@@ -2656,10 +2690,30 @@
       return track ? (track.src || track.name || "") : "";
     }
 
+    let marqueeTrackName = "";
+    function updateTrackMarquee() {
+      const inner = playerTrackName.querySelector(".player-track-scroll");
+      if (!inner) return;
+      const shouldScroll = playerState === "playing" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && inner.scrollWidth > playerTrackName.clientWidth + 4;
+      if (!shouldScroll) { playerTrackName.classList.remove("is-scrolling"); inner.textContent = marqueeTrackName; inner.dataset.name = ""; return; }
+      if (playerTrackName.classList.contains("is-scrolling") && inner.dataset.name === marqueeTrackName) return;
+      const gap = "   -   ";
+      inner.textContent = marqueeTrackName + gap + marqueeTrackName + gap;
+      inner.dataset.name = marqueeTrackName;
+      const shift = inner.scrollWidth / 2;
+      inner.style.setProperty("--marquee-shift", (-shift) + "px");
+      inner.style.setProperty("--marquee-duration", Math.max(9, shift / 42 + 3) + "s");
+      playerTrackName.classList.remove("is-scrolling"); void inner.offsetWidth; playerTrackName.classList.add("is-scrolling");
+    }
+    function setPlayerTrackName(name) {
+      if (name !== marqueeTrackName) { marqueeTrackName = name; playerTrackName.innerHTML = ""; const span = document.createElement("span"); span.className = "player-track-scroll"; span.textContent = name; playerTrackName.appendChild(span); playerTrackName.title = name; }
+      updateTrackMarquee();
+    }
+    window.addEventListener("resize", () => { const inner = playerTrackName.querySelector(".player-track-scroll"); if (inner) inner.dataset.name = ""; playerTrackName.classList.remove("is-scrolling"); updateTrackMarquee(); });
     function updatePlayerUI() {
       const hasTrack = !!selectedTrack;
       if (playerTrackName) {
-        playerTrackName.textContent = hasTrack ? selectedTrack.name : "No track selected";
+        setPlayerTrackName(hasTrack ? selectedTrack.name : "No track selected");
         playerTrackName.title = hasTrack ? selectedTrack.name : "";
       }
       if (playerStateEl) {
@@ -3017,12 +3071,13 @@ function syncStageAspectRatio() {
       function updateMapTransform(smooth = false) {
         surface.style.transition = smooth ? 'transform 0.3s ease' : 'none';
         surface.style.transform = `translate3d(${mapX}px, ${mapY}px, 0) scale(${mapScale})`;
-      document.documentElement.style.setProperty("--map-scale", mapScale * (bookPagesContainer.style.transform.includes("1.55") ? 1.55 : 1));
+      document.documentElement.style.setProperty("--map-scale", mapScale * (activeSpotlight ? activeSpotlight.effectiveZoom : 1));
         if (document.activeElement !== zoomInputField) zoomInputField.value = Math.round(mapScale * 100);
       }
 
       function hideOverlay() {
         activeHotspotIndex = null;
+      activeSpotlight = null; const dragHandle = document.getElementById("spotlightDragHandle"); if (dragHandle) dragHandle.classList.remove("is-visible"); syncSpotlightPositionControls();
         frostedOverlay.classList.remove('is-active', 'has-cutout');
         frostedOverlay.style.removeProperty('--cutout-x');
         frostedOverlay.style.removeProperty('--cutout-y');
@@ -3035,49 +3090,77 @@ function syncStageAspectRatio() {
       document.documentElement.style.setProperty("--map-scale", mapScale);
       }
 
-      function activateHotspot(idx) {
-        const pageData = bookPagesData[currentPageIndex];
-        if (!pageData || !Array.isArray(pageData.hotspots) || !pageData.hotspots[idx]) return;
-        const hs = pageData.hotspots[idx];
-
-        activeHotspotIndex = idx;
-        const lPct = parseFloat(hs.left) + parseFloat(hs.width) / 2;
-        const tPct = parseFloat(hs.top) + parseFloat(hs.height) / 2;
-
-        const wVal = parseFloat(hs.width);
-        const hVal = parseFloat(hs.height);
-        const radius = Math.max(wVal, hVal) * 0.7 + '%';
-
-        frostedOverlay.style.setProperty('--cutout-x', `${lPct}%`);
-        frostedOverlay.style.setProperty('--cutout-y', `${tPct}%`);
-        frostedOverlay.style.setProperty('--cutout-r', radius);
-        frostedOverlay.classList.add('is-active', 'has-cutout');
-
-        spotlightCardTitle.textContent = hs.title || `Drawing ${idx + 1}`;
-        spotlightCardBody.textContent = hs.note || '';
-        spotlightCard.classList.remove('on-left', 'on-right');
-        spotlightCard.classList.add(lPct < 50 ? 'on-right' : 'on-left', 'is-visible');
-
-        mapScale = 1;
-        mapX = 0;
-        mapY = 0;
-        updateMapTransform(true);
-
-        bookPagesContainer.style.transformOrigin = `${lPct}% ${tPct}%`;
-        bookPagesContainer.style.transform = 'scale(1.55)';
-      document.documentElement.style.setProperty("--map-scale", mapScale * 1.55);
-      }
-
-      function focusHotspotBySiteLetter(letter) {
-        const pageData = bookPagesData[currentPageIndex];
-        if (!pageData || !Array.isArray(pageData.hotspots)) return;
-        const matchIdx = pageData.hotspots.findIndex(hs => hs.siteLetter === letter || (Array.isArray(hs.siteLetters) && hs.siteLetters.includes(letter)));
-        if (matchIdx !== -1) {
-          activateHotspot(matchIdx);
-        }
-      }
-
-      function closeAllMultiMenus() {
+      function recordingSiteLetters(rec) { return Array.isArray(rec.siteLetters) ? rec.siteLetters : (rec.siteLetter ? [rec.siteLetter] : []); }
+    function centroidOf(points) { return points.length ? { x: points.reduce((sum, pt) => sum + pt.x, 0) / points.length, y: points.reduce((sum, pt) => sum + pt.y, 0) / points.length } : null; }
+    function resolveSpotlightTarget(page, hs, options) {
+      const letter = options.siteLetter || hs.siteLetter || (hs.siteLetters && hs.siteLetters[0]) || null;
+      const override = (letter && hs.focusBySite && hs.focusBySite[letter]) || hs.focus || null;
+      if (override && isFinite(override.x) && isFinite(override.y)) return { x: override.x, y: override.y, radiusFactor: override.radiusFactor, radiusVmin: override.radiusVmin, zoom: override.zoom, letter: letter };
+      if (options.point && isFinite(options.point.x) && isFinite(options.point.y)) return { x: options.point.x, y: options.point.y, letter: letter };
+      const recordings = page.recordings || [];
+      if (letter) { const c = centroidOf(recordings.filter(rec => recordingSiteLetters(rec).includes(letter)).map(rec => ({ x: parseFloat(rec.left), y: parseFloat(rec.top) })).filter(pt => isFinite(pt.x) && isFinite(pt.y))); if (c) return { x: c.x, y: c.y, letter: letter }; }
+      const l = parseFloat(hs.left), t = parseFloat(hs.top), w = parseFloat(hs.width), h = parseFloat(hs.height);
+      const inside = centroidOf(recordings.map(rec => ({ x: parseFloat(rec.left), y: parseFloat(rec.top) })).filter(pt => isFinite(pt.x) && isFinite(pt.y) && pt.x >= l && pt.x <= l + w && pt.y >= t && pt.y <= t + h));
+      if (inside) return { x: inside.x, y: inside.y, letter: letter };
+      return { x: l + w / 2, y: t + h / 2, letter: letter };
+    }
+    let cardDropdownFrame = null; function avoidCardDropdownOverlap() { if (!spotlightCard || spotlightCard.classList.contains("hidden")) return; const menu = document.querySelector(".recording-container.dropdown-open .recording-dropdown-menu"); if (!menu) { const h = document.getElementById("spotlightDragHandle"); if (h) delete h.dataset.pillBottom; return; } let mr = menu.getBoundingClientRect(); if (!mr.width || !mr.height) return; const wrap = menu.closest(".recording-container"); if (wrap) { if (mr.right > window.innerWidth - 8) wrap.classList.add("opens-left"); else if (mr.left < 8) wrap.classList.remove("opens-left"); if (mr.bottom > window.innerHeight - 8) wrap.classList.remove("opens-down"); else if (mr.top < 8) wrap.classList.add("opens-down"); mr = menu.getBoundingClientRect(); } const cr = spotlightCard.getBoundingClientRect(); const gap = 14; const overlap = (x, y, w, h) => Math.max(0, Math.min(x + w, mr.right + gap) - Math.max(x, mr.left - gap)) * Math.max(0, Math.min(y + h, mr.bottom + gap) - Math.max(y, mr.top - gap)); const handle = document.getElementById("spotlightDragHandle"); if (handle && activeSpotlight) { const hr = handle.getBoundingClientRect(); } if (!overlap(cr.left, cr.top, cr.width, cr.height)) return; const parent = spotlightCard.offsetParent || document.body; const pr = parent.getBoundingClientRect(); const w = cr.width; const h = cr.height; const minX = pr.left + 10; const maxX = Math.max(minX, pr.right - w - 10); const minY = pr.top + 10; const maxY = Math.max(minY, pr.bottom - h - 10); const clampX = (x) => Math.min(maxX, Math.max(minX, x)); const clampY = (y) => Math.min(maxY, Math.max(minY, y)); const cx = activeSpotlight ? pr.left + activeSpotlight.screenX : cr.left; const cy = activeSpotlight ? pr.top + activeSpotlight.screenY : cr.top; const candidates = [[mr.left - gap - w, cr.top], [mr.right + gap, cr.top], [cr.left, mr.top - gap - h], [cr.left, mr.bottom + gap], [minX, minY], [maxX, minY], [minX, maxY], [maxX, maxY], [minX, clampY(cy - h / 2)], [maxX, clampY(cy - h / 2)], [clampX(cx - w / 2), minY], [clampX(cx - w / 2), maxY]]; let best = null; let bestScore = Infinity; candidates.forEach((c) => { const x = clampX(c[0]); const y = clampY(c[1]); const coversCentre = cx >= x && cx <= x + w && cy >= y && cy <= y + h ? 100000 : 0; const score = overlap(x, y, w, h) * 10 + Math.hypot(x - cr.left, y - cr.top) + coversCentre; if (score < bestScore) { bestScore = score; best = [x, y]; } }); if (best && overlap(best[0], best[1], w, h) > 0 && spotlightCard.dataset.shrunk !== "1") { spotlightCard.dataset.shrunk = "1"; spotlightCard.style.width = "200px"; menu.style.width = "260px"; menu.style.minWidth = "0"; menu.style.maxHeight = "45vh"; setTimeout(scheduleCardDropdownCheck, 30); return; } if (best && Math.hypot(best[0] - cr.left, best[1] - cr.top) < 24 && overlap(best[0], best[1], w, h) > 0) best = [clampX(mr.left - gap - w), clampY(cr.top)]; if (best) { spotlightCard.style.left = (best[0] - pr.left) + "px"; spotlightCard.style.top = (best[1] - pr.top + h / 2) + "px"; spotlightCard.style.maxHeight = Math.max(140, pr.height - 20) + "px"; spotlightCard.style.overflowY = "auto"; } } function scheduleCardDropdownCheck() { if (cardDropdownFrame) return; cardDropdownFrame = requestAnimationFrame(() => { cardDropdownFrame = null; avoidCardDropdownOverlap(); }); } document.addEventListener("click", () => { setTimeout(scheduleCardDropdownCheck, 0); }); document.addEventListener("pointerup", () => setTimeout(scheduleCardDropdownCheck, 30), true); window.addEventListener("resize", scheduleCardDropdownCheck); function positionSpotlightCard(screenX, screenY, screenRadius, tx, ty, zoom, stageW, stageH) {
+      if (!spotlightCard) return;
+      const cardW = Math.min(300, Math.max(210, stageW * 0.30));
+      spotlightCard.style.width = cardW + "px";
+      const gap = 18; let cardScreenX;
+      if (screenX + screenRadius + gap + cardW <= stageW - 10) cardScreenX = screenX + screenRadius + gap;
+      else if (screenX - screenRadius - gap - cardW >= 10) cardScreenX = screenX - screenRadius - gap - cardW;
+      else cardScreenX = screenX <= stageW / 2 ? stageW - cardW - 12 : 12;
+      const cardScreenY = Math.min(Math.max(screenY, 90), Math.max(90, stageH - 90));
+      spotlightCard.classList.remove("on-left", "on-right");
+      spotlightCard.style.right = "auto";
+      spotlightCard.style.left = cardScreenX + "px";
+      spotlightCard.style.top = cardScreenY + "px";
+      spotlightCard.style.transform = "translateY(-50%)";
+      spotlightCard.style.transformOrigin = cardScreenX >= screenX ? "left center" : "right center"; if (!document.body.classList.contains("spotlight-dragging")) scheduleCardDropdownCheck();
+    }
+    function activateHotspot(idx, options) {
+      options = options || {};
+      const page = bookPagesData[currentPageIndex];
+      if (!page || !page.hotspots || !page.hotspots[idx]) return;
+      const hs = page.hotspots[idx];
+      const target = resolveSpotlightTarget(page, hs, options); const positionKey = spotlightPositionKey(currentPageIndex, idx, options.siteLetter || target.letter || null); const offset = options.positionOffset || getSpotlightOffset(positionKey); target.x = Math.min(100, Math.max(0, target.x + offset.dx)); target.y = Math.min(100, Math.max(0, target.y + offset.dy));
+      if (options.instant) { let bestIdx = idx; let bestDist = Infinity; let curDist = Infinity; let bestLetter = null; let bestBase = null; page.hotspots.forEach((other, oi) => { const letter = (other.siteLetters && other.siteLetters.includes(options.siteLetter)) ? options.siteLetter : (other.siteLetter || (other.siteLetters && other.siteLetters[0]) || null); const base = resolveSpotlightTarget(page, other, { siteLetter: letter }); const d = Math.hypot(target.x - base.x, target.y - base.y); if (oi === idx) curDist = d; if (d < bestDist) { bestDist = d; bestIdx = oi; bestLetter = letter; bestBase = base; } }); if (bestIdx !== idx && bestDist <= 14 && bestDist < curDist - 4) { const newOffset = { dx: target.x - bestBase.x, dy: target.y - bestBase.y }; if (!document.body.classList.contains("spotlight-dragging")) setSpotlightOffset(spotlightPositionKey(currentPageIndex, bestIdx, bestLetter), newOffset); activateHotspot(bestIdx, { siteLetter: bestLetter, point: null, positionOffset: newOffset, instant: true }); return; } } const zoom = Math.min(2.2, Math.max(1, target.zoom || spotlightSettings.zoom));
+      const radiusVmin = (target.radiusVmin || spotlightSettings.radiusVmin) * (target.radiusFactor || 1);
+      const stageW = bookPagesContainer.offsetWidth || window.innerWidth;
+      const stageH = bookPagesContainer.offsetHeight || window.innerHeight;
+      const clampAxis = (value, size) => Math.min(size * 0.48, Math.max(size * (1 - zoom) - size * 0.48, value));
+      const layerW = interactiveLayer.offsetWidth || stageW; const layerH = interactiveLayer.offsetHeight || stageH; let layerOffsetX = 0, layerOffsetY = 0, offsetNode = interactiveLayer; while (offsetNode && offsetNode !== bookPagesContainer) { layerOffsetX += offsetNode.offsetLeft || 0; layerOffsetY += offsetNode.offsetTop || 0; offsetNode = offsetNode.offsetParent; } const targetLocalX = layerOffsetX + (target.x / 100) * layerW; const targetLocalY = layerOffsetY + (target.y / 100) * layerH; const tx = clampAxis(stageW / 2 - zoom * targetLocalX, stageW);
+      const ty = clampAxis(stageH / 2 - zoom * targetLocalY, stageH);
+      const screenX = tx + zoom * targetLocalX;
+      const screenY = ty + zoom * targetLocalY;
+      const screenRadius = (radiusVmin / 100) * Math.min(window.innerWidth, window.innerHeight);
+      activeHotspotIndex = idx;
+      activeSpotlight = { index: idx, pageIndex: currentPageIndex, positionKey: positionKey, offset: offset, siteLetter: options.siteLetter || target.letter || null, point: options.point || null, effectiveZoom: zoom, layerW: layerW, layerH: layerH, target: target, screenX: screenX, screenY: screenY, screenRadius: screenRadius, stageW: stageW, stageH: stageH };
+      mapScale = 1; mapX = 0; mapY = 0;
+      bookPagesContainer.style.transformOrigin = "0 0";
+      if (options.instant) bookPagesContainer.style.transition = "none";
+      bookPagesContainer.style.transform = "translate(" + tx + "px, " + ty + "px) scale(" + zoom + ")";
+      if (options.instant) { clearTimeout(window.__spotTransitionTimer); window.__spotTransitionTimer = setTimeout(() => { if (!document.body.classList.contains("spotlight-dragging")) bookPagesContainer.style.transition = ""; }, 300); }
+      frostedOverlay.style.setProperty("--cutout-x", targetLocalX + "px");
+      frostedOverlay.style.setProperty("--cutout-y", targetLocalY + "px");
+      frostedOverlay.style.setProperty("--cutout-r", (screenRadius / zoom) + "px");
+      frostedOverlay.style.setProperty("--cutout-feather", (12 / zoom) + "px");
+      frostedOverlay.style.setProperty("--spot-dim", String(spotlightSettings.dim));
+      frostedOverlay.classList.add("is-active", "has-cutout");
+      if (spotlightCard) { const titleEl = spotlightCard.querySelector("h3"); const bodyEl = spotlightCard.querySelector("p"); if (titleEl) titleEl.textContent = hs.title || ""; if (bodyEl) bodyEl.textContent = hs.note || ""; spotlightCard.classList.add("is-visible"); positionSpotlightCard(screenX, screenY, screenRadius, tx, ty, zoom, stageW, stageH); } const dragHandle = document.getElementById("spotlightDragHandle"); if (dragHandle) { if (dragHandle.parentElement !== document.body) document.body.appendChild(dragHandle); dragHandle.classList.add("is-visible"); } if (!options.instant) showSpotlightHint(screenX, screenY, screenRadius, stageH); syncSpotlightPositionControls();
+      updateMapTransform();
+    }
+    function focusHotspotBySiteLetter(letter, point) {
+      const page = bookPagesData[currentPageIndex];
+      if (!page || !page.hotspots) return false;
+      const idx = page.hotspots.findIndex(hs => hs.siteLetter === letter || (hs.siteLetters && hs.siteLetters.includes(letter)));
+      if (idx < 0) return false;
+      activateHotspot(idx, { siteLetter: letter, point: point || null });
+      return true;
+    }
+    function closeAllMultiMenus() {
         document.querySelectorAll('.recording-container').forEach(el => {
           el.classList.remove('dropdown-open');
         });
@@ -3098,7 +3181,7 @@ function syncStageAspectRatio() {
           pageBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (idx !== currentPageIndex) {
-              jumpToPage(idx);
+              jumpToPage(idx, (page.sites && page.sites[0]) || null);
             }
           });
 
@@ -3215,7 +3298,7 @@ function syncStageAspectRatio() {
         const sitePages = getPagesForSite(hs.siteLetter);
         if (sitePages.length) destPage = sitePages[0].idx;
       }
-          jumpToPage(destPage, hs.siteLetter || null);
+          jumpToPage(destPage, hs.siteLetter || (bookPagesData[destPage].sites && bookPagesData[destPage].sites[0]) || null);
           return;
         }
 
@@ -3241,7 +3324,7 @@ function syncStageAspectRatio() {
         badge.title = `Go to page ${pageIdx + 1}`;
         badge.addEventListener('click', (ev) => {
           ev.stopPropagation();
-          jumpToPage(pageIdx, hs.siteLetter || null);
+          jumpToPage(pageIdx, hs.siteLetter || (bookPagesData[pageIdx].sites && bookPagesData[pageIdx].sites[0]) || null);
         });
         badgeBox.appendChild(badge);
       });
@@ -3511,16 +3594,16 @@ function syncStageAspectRatio() {
       const prevBtn = document.getElementById('prev-btn');
       const nextBtn = document.getElementById('next-btn');
 
-      function jumpToPage(newIndex, focusSiteLetter = null, focusHotspotIndex = null) {
+      function jumpToPage(newIndex, focusSiteLetter = null, focusHotspotIndex = null, focusPoint = null) {
         if (isTurning) return;
         if (newIndex < 0 || newIndex >= bookPagesData.length || newIndex === currentPageIndex) {
           syncPageCounterUI();
-          if (typeof focusHotspotIndex === 'number') activateHotspot(focusHotspotIndex);
-          else if (focusSiteLetter) focusHotspotBySiteLetter(focusSiteLetter);
+          if (typeof focusHotspotIndex === 'number') activateHotspot(focusHotspotIndex, { siteLetter: focusSiteLetter, point: focusPoint });
+          else if (focusSiteLetter) focusHotspotBySiteLetter(focusSiteLetter, focusPoint);
           return;
         }
 
-        const direction = newIndex > currentPageIndex ? 1 : -1;
+        const carryLetter = activeSpotlight ? (activeSpotlight.siteLetter || ((bookPagesData[currentPageIndex].hotspots[activeSpotlight.index] || {}).siteLetter) || null) : null; const direction = newIndex > currentPageIndex ? 1 : -1;
         isTurning = true;
         closeAllMultiMenus();
         stopCurrentAudio({ clearSelection: true });
@@ -3542,10 +3625,10 @@ function syncStageAspectRatio() {
 
           requestAnimationFrame(() => {
             bookPageWrapper.classList.remove(inClass);
-            if (typeof focusHotspotIndex === 'number' || focusSiteLetter) {
+            if (!focusSiteLetter && typeof focusHotspotIndex !== "number" && carryLetter && bookPagesData[newIndex].sites && bookPagesData[newIndex].sites.length) focusSiteLetter = carryLetter; if (typeof focusHotspotIndex === "number" || focusSiteLetter) {
               requestAnimationFrame(() => {
-                if (typeof focusHotspotIndex === 'number') activateHotspot(focusHotspotIndex);
-                else if (focusSiteLetter) focusHotspotBySiteLetter(focusSiteLetter);
+                if (typeof focusHotspotIndex === 'number') activateHotspot(focusHotspotIndex, { siteLetter: focusSiteLetter, point: focusPoint });
+                else if (focusSiteLetter) focusHotspotBySiteLetter(focusSiteLetter, focusPoint);
               });
             }
           });
@@ -3573,7 +3656,28 @@ function syncStageAspectRatio() {
         }
       }
 
-      pageInputField.addEventListener('change', commitTypedPageInput);
+      (function initSpotlightControls() {
+      const btn = document.getElementById("spotlightControlsBtn"); const panel = document.getElementById("spotlightControls"); const radius = document.getElementById("spotRadius"); const zoom = document.getElementById("spotZoom"); const dim = document.getElementById("spotDim");
+      if (!btn || !panel || !radius || !zoom || !dim) return; document.body.appendChild(panel);
+      const sync = () => { radius.value = spotlightSettings.radiusVmin; zoom.value = spotlightSettings.zoom; dim.value = Math.round(spotlightSettings.dim * 100); document.getElementById("spotRadiusOut").textContent = spotlightSettings.radiusVmin + "vmin"; document.getElementById("spotZoomOut").textContent = spotlightSettings.zoom.toFixed(2) + "x"; document.getElementById("spotDimOut").textContent = Math.round(spotlightSettings.dim * 100) + "%"; };
+      const apply = () => { spotlightSettings.radiusVmin = Number(radius.value); spotlightSettings.zoom = Number(zoom.value); spotlightSettings.dim = Number(dim.value) / 100; sync(); saveSpotlightSettings(); frostedOverlay.style.setProperty("--spot-dim", String(spotlightSettings.dim)); if (activeSpotlight) activateHotspot(activeSpotlight.index, { siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, instant: true }); };
+      [radius, zoom, dim].forEach(input => input.addEventListener("input", apply));
+      btn.addEventListener("click", (e) => { e.stopPropagation(); const open = panel.classList.toggle("is-open"); btn.setAttribute("aria-expanded", String(open)); });
+      panel.addEventListener("click", (e) => e.stopPropagation());
+      document.addEventListener("click", () => { panel.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); });
+      sync();
+    })();
+    (function initSpotlightPositionControls() {
+      const posX = document.getElementById("spotPosX"); const posY = document.getElementById("spotPosY");
+      const applyPosition = () => { if (!activeSpotlight) return; const offset = setSpotlightOffset(activeSpotlight.positionKey, { dx: Number(posX.value), dy: Number(posY.value) }); activateHotspot(activeSpotlight.index, { siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, positionOffset: offset, instant: true }); };
+      if (posX && posY) [posX, posY].forEach(input => input.addEventListener("input", applyPosition));
+      const resetPos = document.getElementById("spotResetPos"); if (resetPos) resetPos.addEventListener("click", (e) => { e.stopPropagation(); if (!activeSpotlight) return; const offset = setSpotlightOffset(activeSpotlight.positionKey, { dx: 0, dy: 0 }); activateHotspot(activeSpotlight.index, { siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, positionOffset: offset, instant: true }); });
+      const resetAll = document.getElementById("spotResetAll"); if (resetAll) resetAll.addEventListener("click", (e) => { e.stopPropagation(); spotlightSettings.radiusVmin = SPOTLIGHT_DEFAULTS.radiusVmin; spotlightSettings.zoom = SPOTLIGHT_DEFAULTS.zoom; spotlightSettings.dim = SPOTLIGHT_DEFAULTS.dim; saveSpotlightSettings(); Object.keys(spotlightPositions).forEach(k => delete spotlightPositions[k]); saveSpotlightPositions(); const r = document.getElementById("spotRadius"); const z = document.getElementById("spotZoom"); const d = document.getElementById("spotDim"); if (r) { r.value = spotlightSettings.radiusVmin; document.getElementById("spotRadiusOut").textContent = spotlightSettings.radiusVmin + "vmin"; } if (z) { z.value = spotlightSettings.zoom; document.getElementById("spotZoomOut").textContent = spotlightSettings.zoom.toFixed(2) + "x"; } if (d) { d.value = Math.round(spotlightSettings.dim * 100); document.getElementById("spotDimOut").textContent = Math.round(spotlightSettings.dim * 100) + "%"; } if (activeSpotlight) activateHotspot(activeSpotlight.index, { siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, positionOffset: { dx: 0, dy: 0 }, instant: true }); });
+      const dragHandle = document.getElementById("spotlightDragHandle");
+      if (dragHandle) { let dragStart = null; dragHandle.addEventListener("pointerdown", (e) => { if (!activeSpotlight) return; e.preventDefault(); e.stopPropagation(); dragStart = { x: e.clientX, y: e.clientY, offset: { dx: activeSpotlight.offset.dx, dy: activeSpotlight.offset.dy }, key: activeSpotlight.positionKey, index: activeSpotlight.index, siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, zoom: activeSpotlight.effectiveZoom, layerW: activeSpotlight.layerW, layerH: activeSpotlight.layerH }; dragHandle.setPointerCapture(e.pointerId); }); dragHandle.addEventListener("pointermove", (e) => { if (!dragStart) return; e.preventDefault(); e.stopPropagation(); document.body.classList.add("spotlight-dragging"); const offset = setSpotlightOffset(dragStart.key, { dx: dragStart.offset.dx + ((e.clientX - dragStart.x) / (dragStart.zoom * dragStart.layerW)) * 100, dy: dragStart.offset.dy + ((e.clientY - dragStart.y) / (dragStart.zoom * dragStart.layerH)) * 100 }, false); activateHotspot(dragStart.index, { siteLetter: dragStart.siteLetter, point: dragStart.point, positionOffset: offset, instant: true }); }); const endDrag = (e) => { if (dragStart) { e.preventDefault(); e.stopPropagation(); if (activeSpotlight) setSpotlightOffset(activeSpotlight.positionKey, activeSpotlight.offset); } dragStart = null; document.body.classList.remove("spotlight-dragging"); if (typeof bookPagesContainer !== "undefined") bookPagesContainer.style.transition = ""; }; dragHandle.addEventListener("pointerup", endDrag); dragHandle.addEventListener("pointercancel", endDrag); dragHandle.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); }); }
+      syncSpotlightPositionControls();
+    })();
+    const nudgeSpotlightBy = (ddx, ddy) => { if (!activeSpotlight) return; const offset = setSpotlightOffset(activeSpotlight.positionKey, { dx: activeSpotlight.offset.dx + ddx, dy: activeSpotlight.offset.dy + ddy }); activateHotspot(activeSpotlight.index, { siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, positionOffset: offset, instant: true }); }; document.querySelectorAll("[data-spot-nudge]").forEach((btn) => btn.addEventListener("click", (e) => { e.stopPropagation(); const parts = btn.getAttribute("data-spot-nudge").split(","); nudgeSpotlightBy(Number(parts[0]), Number(parts[1])); })); const centreBtn = document.getElementById("spotCentre"); if (centreBtn) centreBtn.addEventListener("click", (e) => { e.stopPropagation(); if (!activeSpotlight) return; const offset = setSpotlightOffset(activeSpotlight.positionKey, { dx: 0, dy: 0 }); activateHotspot(activeSpotlight.index, { siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, positionOffset: offset, instant: true }); }); document.addEventListener("keydown", (e) => { if (!activeSpotlight) return; const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return; const step = e.shiftKey ? 2 : 0.5; const map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }; if (!map[e.key]) return; e.preventDefault(); nudgeSpotlightBy(map[e.key][0], map[e.key][1]); }); let circleDrag = null; let suppressSpotClick = false; document.addEventListener("click", (e) => { if (suppressSpotClick) { suppressSpotClick = false; e.preventDefault(); e.stopPropagation(); } }, true); const spotCentreClient = () => { const handle = document.getElementById("spotlightDragHandle"); if (!handle || !handle.parentElement || !activeSpotlight) return null; const rect = handle.parentElement.getBoundingClientRect(); return { x: rect.left + activeSpotlight.screenX, y: rect.top + activeSpotlight.screenY, r: activeSpotlight.screenRadius }; }; document.addEventListener("pointerdown", (e) => { if (!activeSpotlight || e.button > 0) return; const t = e.target; if (t.closest && t.closest(".spotlight-controls, .nav-arrow, #spotlightDragHandle, [class*=dropdown], [class*=toolbar], [class*=banner], [class*=player], [class*=card]")) return; const c = spotCentreClient(); if (!c || Math.hypot(e.clientX - c.x, e.clientY - c.y) > c.r + 14) return; circleDrag = { x: e.clientX, y: e.clientY, moved: false, offset: { dx: activeSpotlight.offset.dx, dy: activeSpotlight.offset.dy }, key: activeSpotlight.positionKey, index: activeSpotlight.index, siteLetter: activeSpotlight.siteLetter, point: activeSpotlight.point, zoom: activeSpotlight.effectiveZoom, layerW: activeSpotlight.layerW, layerH: activeSpotlight.layerH }; }, true); document.addEventListener("pointermove", (e) => { if (!circleDrag) { if (activeSpotlight && e.pointerType === "mouse") { const c = spotCentreClient(); document.body.style.cursor = c && Math.hypot(e.clientX - c.x, e.clientY - c.y) <= c.r + 14 ? "grab" : ""; } return; } const dxPx = e.clientX - circleDrag.x; const dyPx = e.clientY - circleDrag.y; if (!circleDrag.moved && Math.hypot(dxPx, dyPx) < 6) return; circleDrag.moved = true; try { e.target.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); e.stopPropagation(); document.body.classList.add("spotlight-dragging"); try { localStorage.setItem("soundMapsSpotlightHintSeen", "1"); } catch (err) {} const hint = document.getElementById("spotlightHint"); if (hint) hint.classList.remove("is-visible"); const offset = setSpotlightOffset(circleDrag.key, { dx: circleDrag.offset.dx + (dxPx / (circleDrag.zoom * circleDrag.layerW)) * 100, dy: circleDrag.offset.dy + (dyPx / (circleDrag.zoom * circleDrag.layerH)) * 100 }, false); circleDrag.pendingOffset = offset; if (!circleDrag.frame) { const pendingDrag = circleDrag; circleDrag.frame = requestAnimationFrame(() => { pendingDrag.frame = null; activateHotspot(pendingDrag.index, { siteLetter: pendingDrag.siteLetter, point: pendingDrag.point, positionOffset: pendingDrag.pendingOffset, instant: true }); }); } if (false) activateHotspot(circleDrag.index, { siteLetter: circleDrag.siteLetter, point: circleDrag.point, positionOffset: offset, instant: true }); }, true); const endCircleDrag = () => { if (circleDrag && circleDrag.moved) { suppressSpotClick = true; if (circleDrag.frame) { cancelAnimationFrame(circleDrag.frame); circleDrag.frame = null; activateHotspot(circleDrag.index, { siteLetter: circleDrag.siteLetter, point: circleDrag.point, positionOffset: circleDrag.pendingOffset, instant: true }); } if (activeSpotlight) setSpotlightOffset(activeSpotlight.positionKey, activeSpotlight.offset); } circleDrag = null; document.body.classList.remove("spotlight-dragging"); if (typeof bookPagesContainer !== "undefined") bookPagesContainer.style.transition = ""; }; document.addEventListener("pointerup", endCircleDrag, true); document.addEventListener("pointercancel", endCircleDrag, true); pageInputField.addEventListener("change", commitTypedPageInput);
       pageInputField.addEventListener('keydown', (e) => {
         e.stopPropagation();
         if (e.key === 'Enter') {
@@ -3671,4 +3775,3 @@ function syncStageAspectRatio() {
         }
 </script>
 </body>
-</html>
