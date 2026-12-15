@@ -192,7 +192,6 @@ maps (Dewapriya p.3, Anbunathan p.4, further maps pp.5-6).
 - The triangle at top-right hides the upper banner (clean view).
   Lower banner, audio player, and left/right arrows stay visible
   and usable in clean view. Click it again to restore the banner.
-]633;E;echo;0e9442f1-83d9-4907-9b71-a4c2908a85b4]633;C
 Places, dots, and dropdowns
 ---------------------------
 - Letter badges and dashed recording dots mark places on each map.
@@ -267,3 +266,182 @@ Troubleshooting
 - Page looks stale after editing: hard reload (Ctrl+Shift+R).
 - Codespace stopped: reopen the existing Codespace; do not create
   a new one unless needed, and restart Live Server (Go Live).
+]633;E;echo;0e9442f1-83d9-4907-9b71-a4c2908a85b4]633;C
+EXHAUSTIVE REFERENCE: EVERY BUTTON, EFFECT, CHARACTERISTIC
+==========================================================
+
+1. TOP BANNER
+-------------
+- SoundMaps wordmark (top-left): decorative title text.
+- Contents button (house icon + CONTENTS, top-left): returns to
+  the Contents page, stops and clears the audio player, and
+  turns any spotlight off. Same as Home.
+- OMnibus of Mantrams logo (centre): image link to the Omnibus
+  home page. Decorative/branding plus that link.
+- Nav links HOME / BROWSE / EXPLORE / MAP / ABOUT: site links to
+  the wider Omnibus archive sections.
+- Search button (magnifier, top-right): opens/closes the search
+  box. Type to search pages, sites, and sounds; results appear
+  in a dropdown under the box; clicking a result jumps to that
+  page/place, with spotlight where the result is a place.
+  Empty search shows a no-results note. Closing clears results.
+- Triangle button (very top-right): clean-view toggle. Hides the
+  upper banner and Contents button only. Lower banner, audio
+  player, toolbar, Drag to move button, and BOTH left/right page
+  arrows stay visible and usable. Click again to restore.
+- Banner look: warm translucent brown/sepia bar over the sand
+  background, dark text, Noto Sans typeface throughout the page.
+]633;E;echo;0e9442f1-83d9-4907-9b71-a4c2908a85b4]633;C
+2. PAGE ARROWS AND LOWER TOOLBAR (left to right)
+------------------------------------------------
+- Left arrow (screen left edge): previous page. Right arrow:
+  next page. Both stay in clean view. Page turn animates
+  (about 0.9s). If a spotlight is on, arrows carry it to the
+  same place on the next sound-map page.
+- Zoom out button (minus): shrinks the map view.
+- Zoom percentage box: shows current zoom; type a value + Enter.
+- Zoom in button (plus): enlarges the map view.
+- Reset view button (circular arrow): back to 100 percent,
+  centred, no pan offset.
+- Toggle drag pan button (move icon, starts ON): when on, drag
+  the map background to pan around a zoomed page. When off,
+  background drags do not pan (spotlight dragging still works
+  inside the lit circle).
+- Spotlight button: opens/closes the Spotlight controls popover
+  above the toolbar. Clicking it again closes the popover.
+- Page box (page: N /7): type a page number + Enter to jump.
+  Jumping to a sound-map page switches the spotlight on for
+  that page first place if none was active.
+- Audio player occupies the right half of the lower banner
+  (see section 7). Lower banner never hides.
+]633;E;echo;0e9442f1-83d9-4907-9b71-a4c2908a85b4]633;C
+3. SPOTLIGHT POPOVER (Spotlight button)
+---------------------------------------
+Opens above the lower toolbar; Spotlight button again closes it.
+Changes apply live to the active spotlight and are remembered
+in this browser after reload (localStorage).
+- Radius slider: lit circle size, 12 to 40, default 24. Unit is
+  vmin (percent of the smaller screen side), so the circle
+  scales with screen shape/size.
+- Zoom slider: page magnification under spotlight, 1.00x to
+  2.20x, default 1.55x. Dots/dropdowns stay constant size.
+- Dim slider: darkness outside circle, 20 to 80 percent,
+  default 55 percent. Dim covers the page only, never the
+  sand background around the book.
+- Left-right slider: spotlight offset from the place, -80 to
+  +80 page-percent. Up-down slider: same vertically.
+- Move Left/Right/Up/Down buttons: nudge 0.5 steps.
+- Centre button: offset back to 0/0, exact place centred.
+- Reset position: forget saved position for this page+place.
+- Reset all: radius 24, zoom 1.55x, dim 55 percent, and clears
+  every saved spotlight position.
+- Drag to move button: pinned lower-left, just above the
+  navigation toolbar, visible only while spotlight is on. It
+  NEVER moves (dropdowns/cards move instead). Reminder only:
+  drag inside the lit circle to move the spotlight. Movement
+  over about 6px counts as drag; less is a normal click, so
+  dots inside the circle still click. First time only, a hint
+  pill says Drag inside the circle to move the spotlight,
+  fading after about 4 seconds, gone after your first drag.
+]633;E;echo;0e9442f1-83d9-4907-9b71-a4c2908a85b4]633;C
+4. BOOK AND PAGES
+-----------------
+7 pages: p.1 cover/introduction (handwritten title page), p.2
+Contents, p.3 Dewapriya sound map, p.4 Anbunathan 1.1, p.5 and
+p.6 further sound maps, p.7 blank page. Pages are scanned
+handwritten drawings on paper, shown on a sand background.
+- Contents handwritten entries: click to jump to that map with
+  spotlight on its first place. Page-name list entries do the
+  same. Letter badges on Contents rows (p.3/p.4 letters) jump
+  straight to that letter place with spotlight centred on it.
+- Contents text card on the empty Contents page area lists the
+  entries; it is part of the Contents page, not a popup.
+- Page-turn effect: pages slide/turn with a short animation;
+  spotlight settles on the carried place after the turn.
+
+5. DOTS, BADGES, HOTSPOTS, DROPDOWNS
+------------------------------------
+- Recording dots: small dashed circles on the drawing, one per
+  recording place, gently glowing/pulsing so they are findable
+  even in the dimmed area. Hover shows the place name.
+- Click a dot: dropdown opens by the dot, listing recordings
+  (track buttons) and Other maps links. Click a track to play
+  it; click the playing track again to pause/resume. Other maps
+  links jump to the same place on that page, spotlight centred.
+- Dropdown flips above/below the dot to stay on screen, keeps a
+  constant readable size under spotlight zoom, scrolls inside
+  if long, and moves/shrinks so it never overlaps the text card.
+  Clicking elsewhere or the dot again closes it.
+- Drawing hotspots: invisible areas over each drawing; hover
+  highlights, click toggles spotlight + text card for that place.
+- Letter badges on maps/Contents mirror the same places.
+- Honest gaps: some buttons are unwired, some tracks are marked
+  [Missing], and the Mawlawi button has no recording yet; these
+  do nothing until files are added. Shared B/H on p.4: one dot
+  serves both letters; H uses a tighter spotlight circle.
+]633;E;echo;0e9442f1-83d9-4907-9b71-a4c2908a85b4]633;C
+6. TEXT CARD AND SPOTLIGHT EFFECT
+---------------------------------
+- Text card: dark card with place number/letter, name, and short
+  description. Sits beside the circle, never covering the centred
+  place, and never overlapping an open dropdown (it moves to the
+  best clear spot; in tight space it shrinks/scrolls inside).
+- Card follows target: dragging/nudging the circle onto another
+  drawing switches the card to that place. Switching needs the
+  new place clearly nearer (hysteresis), so it does not flicker
+  between two places. Over blank paper the last card stays.
+- Spotlight effect: page pans and zooms so the actual recording
+  place/dot is exactly screen-centre; soft-edged lit circle;
+  everything else on the page dimmed. Dragging glides smoothly
+  (no shaking, no sticky zones) to any point including corners.
+- Saved positions: per page+place, remembered in this browser
+  (localStorage keys soundMapsSpotlight for radius/zoom/dim and
+  soundMapsSpotlightPositions for positions; hint-seen flag too).
+  Another browser/computer starts from exact defaults.
+- Cursor: grab hand inside the circle, grabbing while dragging.
+]633;E;echo;0e9442f1-83d9-4907-9b71-a4c2908a85b4]633;C
+7. AUDIO PLAYER (every control, left to right)
+----------------------------------------------
+- Play/pause button: plays selected track; while playing it
+  pauses; paused it resumes. Disabled with no track selected.
+- Stop button: stops and rewinds to 0:00; title back to start.
+- Track title + status (Playing/Paused/Stopped/No track selected).
+  Long titles scroll sideways in a loop ONLY while playing and
+  only if too long to fit; pause/stop returns title to start.
+  Reduced-motion system setting disables the scrolling.
+- Elapsed time (left of progress bar).
+- Progress/seek bar: click or drag to jump within the track.
+- Remaining time (right, shown as -m:ss).
+- Vol label + volume slider: loudness; remembered after reload.
+- Switching: pick another track in a dropdown to change tracks;
+  pick the same track to pause/resume. Home/Contents stops and
+  clears selection. A missing file shows a could-not-load note.
+
+8. KEYBOARD
+-----------
+- Arrow keys: nudge spotlight 0.5 steps while it is on;
+  Shift+arrow nudges 2 steps. Ignored while typing in a box.
+- Enter in page/zoom boxes applies the typed value.
+- No other page-specific shortcuts; browser keys still work.
+
+9. LOOK, FEEL, SCREEN SIZES
+---------------------------
+- Sand photograph background/desk, paper-white scanned pages,
+  warm sepia/brown banners, dark text cards, orange dashed
+  glowing dots, handwritten-style letter badges, Noto Sans UI.
+- Decorative only: sand grain, banner shading, logo artwork,
+  pencil-sketch flourishes; they do nothing when clicked.
+- Responsive: audio/toolbar breakpoints 1400/1100/900px; at
+  1100px lower banner wraps and Drag to move/popover lift above
+  it; at 700px card/dropdown cap at 88 percent of screen width
+  and scroll; under 600px height panels cap height and scroll.
+  Arrows, toolbar, and audio stay reachable at every size.
+
+10. QUICK REFERENCE
+-------------------
+Contents badge = jump + spotlight. Dot = recordings dropdown.
+Drawing click = spotlight on/off. Drag in circle = move it.
+Spotlight button = radius/zoom/dim/position controls.
+Triangle = clean view (arrows stay). Arrows = turn page.
+Home/Contents = back to Contents, audio cleared.
+Opening, LFS, and troubleshooting: see sections above.
