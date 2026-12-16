@@ -72,7 +72,7 @@ background with warm sepia banners.
 | Path | What it is |
 |---|---|
 | MockupStyle1.html | The whole interactive page (HTML/CSS/JS) |
-| MANUAL.txt | Detailed manual: every button, effect, control |
+| MANUAL.md | Detailed manual: every button, effect, control |
 | Sounds/ | Field recordings (WAV, Git LFS) |
 | Anbunadhan-Soundmap-1/ , Anbunadhan-Soundmap-2/ | Map assets |
 | Drawings/ , Drawings.zip | Scanned handwritten drawings |
@@ -102,7 +102,7 @@ Edge arrows = turn page. Home/Contents = back to Contents,
 audio cleared. Arrow keys nudge the spotlight (Shift = bigger).
 
 For every single button, effect, and characteristic, see
-**[MANUAL.txt](MANUAL.txt)** - the exhaustive reference.
+**[MANUAL.md](MANUAL.md)** - the exhaustive reference.
 
 ## Browser and screen sizes
 
@@ -127,4 +127,4 @@ system settings disable the scrolling track title.
 
 Working visual mock-up. Known limitations are the unwired
 buttons above and the fresh-Codespace LFS step; both are
-documented in MANUAL.txt.
+documented in MANUAL.md.
