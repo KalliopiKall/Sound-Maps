@@ -1439,11 +1439,6 @@
             transform: translateY(100%);
         }
     body.chrome-hidden .nav-arrow { opacity: 1; visibility: visible; pointer-events: auto; z-index: 40; }
-        body.chrome-hidden .nav-arrow {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
         /* Reclaim the space the banners were taking so the book grows. */
         body.chrome-hidden .book-stage-inner {
             width: min(97vw, calc(97vh * 1.414));
@@ -3773,5 +3768,57 @@ function syncStageAspectRatio() {
                 bannerToggle.title = hidden ? "Show top banner" : "Hide top banner";
             });
         }
+</script>
+<style>
+body.map-rotate-hover,body.map-rotate-hover *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M25 16a9 9 0 1 1-2.6-6.4' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M25 4v7h-7' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 16 16,grab!important}
+body.map-rotating,body.map-rotating *{cursor:grabbing!important}
+#book-stage-inner{transform-origin:center center;will-change:transform}
+</style>
+<script>
+(function(){
+ const stage=document.getElementById('book-stage-inner');
+ let dragging=false,startX=0,startAngle=0,angle=0,raf=0,pendingAngle=null;
+ function geometry(){
+   const r=stage.getBoundingClientRect();
+   const cx=r.left+r.width/2,cy=r.top+r.height/2;
+   const w=stage.offsetWidth,h=stage.offsetHeight;
+   return {cx,cy,w,h,left:cx-w/2,right:cx+w/2,top:cy-h/2,bottom:cy+h/2};
+ }
+ function nearCorner(e){
+   const g=geometry(),m=Math.min(120,g.w*0.16);
+   return e.clientX>=g.left&&e.clientX<=g.right&&e.clientY>=g.top&&e.clientY<=g.bottom&&
+     (e.clientX-g.left<m||g.right-e.clientX<m)&&(e.clientY-g.top<m||g.bottom-e.clientY<m);
+ }
+ function apply(a){
+   pendingAngle=Math.max(-35,Math.min(35,a));
+   if(raf)return;
+   raf=requestAnimationFrame(()=>{
+     angle=pendingAngle;
+     stage.style.transform=`rotate(${angle}deg)`;
+     raf=0;
+   });
+ }
+ document.addEventListener('mousemove',e=>{
+   document.body.classList.toggle('map-rotate-hover',dragging||nearCorner(e));
+   if(dragging)apply(startAngle+(e.clientX-startX)/3);
+ },true);
+ document.addEventListener('mousedown',e=>{
+   if(e.button!==0||!nearCorner(e))return;
+   e.preventDefault();e.stopPropagation();
+   dragging=true;startX=e.clientX;startAngle=angle;
+   document.body.classList.add('map-rotating','map-rotate-hover');
+ },true);
+ document.addEventListener('mouseup',()=>{
+   dragging=false;
+   document.body.classList.remove('map-rotating');
+ },true);
+ document.addEventListener('dblclick',e=>{
+   if(!nearCorner(e))return;
+   e.preventDefault();e.stopPropagation();
+   apply(0);
+ },true);
+ const resetBtn=document.getElementById('reset-view-btn');
+ if(resetBtn)resetBtn.addEventListener('click',()=>apply(0));
+})();
 </script>
 </body>
